@@ -1,0 +1,206 @@
+# 护理部 RAG 项目 — 非敏感配置
+# 所有路径相对于项目根目录（由 config_loader.PROJECT_ROOT 按文件位置定位），便于整体迁移
+# 敏感信息（API 密钥）不放在这里，见 config/.env
+
+project:
+  name: "护理部查询RAG系统"
+  version: "0.1.0"
+
+# 目录路径（相对项目根目录）
+paths:
+  data_patient: "data/patient"
+  data_documents: "data/documents"
+  data_processed: "data/processed"
+  data_index: "data/index"
+  output: "output"
+
+# 双通路架构标记
+# 通路A：患者数据只在本地做确定性计算，绝不上云
+# 通路B：制度文档 + 经抑制的群体汇总统计，才可调用云端 API
+architecture:
+  patient_data_cloud_allowed: false
+  cloud_allowed_sources:
+    - "documents"
+    - "aggregated_stats"
+
+# 云端模型配置（模型名可写在这里，密钥必须在 .env）
+# 2026-12-10： provider 由 deepseek 切换为天翼AI开放平台（teleai）。
+# 接口兼容 OpenAI Chat Completions，鉴权头同为 Authorization: Bearer，
+# 故 llm_client.py 的 DeepSeekClient 无需改代码，只需改这里三处参数。
+llm:
+  provider: "teleai"
+  # 天翼AI开放平台已实测可用：xing4.0-29b-a4b（无深度思考，响应稳定）、
+  # xing4.1-preview（默认开启深度思考，耗时波动大，易触发超时）。
+  # 2026-12-11 由 xing4.1-preview 切换为 xing4.0-29b-a4b：
+  #   探针实测 xing4.1 有思考内容(825~3661 字)、耗时 4.8s~18.6s 波动明显，
+  #   真实 RAG 链路曾因深度思考超过 60s 超时；xing4.0 无思考内容，更可预测。
+  # 模型 id 以 /v1/models 返回为准（全小写）；TeleChat3-438B-A24B 无权限(403)。
+  model: "xing4.0-29b-a4b"
+  # 天翼AI开放平台 OpenAI 兼容端点（官方文档 2026-12-04）
+  api_base: "https://api-maas.teleai.com.cn/v1/chat/completions"
+  temperature: 0
+  # 反幻觉：相似度低于此阈值直接走"无答案"分支，不调用模型
+  # 初始值 0.5，步骤 16 评测后按 30 题基线调整
+  similarity_threshold: 0.5
+
+# 分块配置（步骤 6 启用）
+# 按类型分别聚合：段落按条款边界、表格整表聚合、PDF 行按字数打包
+chunking:
+  max_chars: 500            # 单个 chunk 字符上限；按块边界切，绝不硬切句子
+  # 条款边界正则：匹配到时开新 chunk。换医院制度格式时只改这里，不动代码。
+  section_patterns:
+    - '^第\s*[一二三四五六七八九十百零〇0-9]+\s*[条章节]'
+
+# Embedding 模型配置（步骤 7 启用）
+# 本地小模型（约 100MB）：chunk 不上云，最贴合双通路合规前闸
+# 推理后端用 fastembed / ONNX Runtime，避开 sentence-transformers 的 GB 级 torch 依赖
+# 注意：生成式大模型仍走云端 API，这里只是把「检索向量」留在本地
+embedding:
+  model: "BAAI/bge-small-zh-v1.5"
+  dimension: 512
+  # BGE 系列检索时 query 建议加指令前缀，文档侧不加（步骤 8 使用）
+  query_instruction: "为这个句子生成表示以用于检索相关文章："
+  # 实测 huggingface.co 在本机不可达（000），hf-mirror.com 可达（200）
+  # 换网络环境时只改这里，不进代码
+  hf_endpoint: "https://hf-mirror.com"
+  # 模型缓存放在项目内，便于整目录迁移；该目录不进 Git（约 90MB）
+  cache_dir: "data/models"
+
+# Rerank 配置（步骤 9 启用）
+# 本地 cross-encoder，chunk 不上云；int8 量化版是 fastembed 支持的最小中文重排模型
+# 注意：该模型约 0.57GB，远大于 embedding 模型（约 90MB），首次下载需等待
+rerank:
+  model: "BAAI/bge-reranker-v2-m3-int8"
+  cache_dir: "data/models"
+  # Rerank 后二次拒答判据。
+  # 步骤 18 首批（DVT 40 条正负例）：正例中位数 +1.764，负例中位数 -3.058，
+  # 阈值 -1.7 时 97.5%。
+  # 步骤 18 批次 2 重标定（13 份文档 / 212 chunk，40 条新样本）：
+  #   正例中位数 +4.069（最小 +0.552），负例中位数 -2.015。
+  #   批次 2 单看最优阈值 0.2（97.5%），但会误拒批次 1 的「复核时间」题（-0.708）。
+  #   跨批验证：阈值 -1.0 保留批次 1 正例 15/15、批次 2 正例 20/20，
+  #   批次 2 负例拒答 18/20（95%）；据此取 -1.0 兼顾两批，避免已验收 DVT 题回归。
+  refusal:
+    enabled: true
+    min_score: -1.0
+
+# 检索配置（步骤 8-9 启用）
+retrieval:
+  top_k: 5
+  # 步骤 17：重排前的召回条数。先召回 recall_k 条，Rerank 后再截到 top_k 条，
+  # 让重排模型有机会把第 6-10 名的相关片段提上来（原实现先截 5 条再重排）
+  recall_k: 10
+  rerank_top_n: 10
+  # RRF 倒数排名融合的平滑常数，业界常用 60；越大越弱化头部名次优势
+  rrf_k: 60
+  # 近重复去重：按去空白后的文本指纹，避免同质文档挤占 top_k
+  dedupe_by_text: true
+
+  # 步骤 17 复合拒答判据（替代步骤 8 的单一标量阈值 0.5）
+  # 实测分布：合法查询最高相似度 0.598-0.767，库外查询 0.257-0.583；
+  # 相对分差因模拟文档正文同质几乎全为 0，无区分度，故不纳入判据。
+  # 以下数值基于教学虚构文档标定，换真实制度文档后必须重新标定。
+  refusal:
+    enabled: true
+    # 向量高置信区：>= 此值直接放行
+    high_similarity: 0.59
+    # 显著低分区：< 此值直接拒答，连 BM25 都不跑
+    low_similarity: 0.35
+    # 中间带需同时满足的关键词证据门槛
+    # 步骤 18 真实 DVT 语料重标定：原 3.0/4 过松，通用词（护士/培训/流程）
+    # 让库外问题也能触发关键词救援并绕过 Rerank。实测 7.0/10 可将前置
+    # 负例拒答率 35%→85%，且 20 道正例全部保留。
+    bm25_min_score: 7.0
+    bm25_min_hits: 10
+
+# 生成层配置（步骤 10 启用；本步只组装 Prompt，不调用云端 API）
+# 模板与代码分离：护理部同事可直接审阅措辞，改文案不动 Python
+generation:
+  prompt_version: "0.1.0"
+  prompt_file: "config/prompts/answer_v1.txt"
+  # 上下文预算：超限整条丢弃，不截断半句（引用被切断会导致步骤 11 误报幻觉）
+  max_context_chars: 6000
+  # 季度核查周期；超过未复核的文档自动提示"该制度可能已滞后"
+  review_period_days: 90
+  # 证据 chunk_id 必须存在于步骤 6 的 chunks.json，防止凭空构造证据
+  require_known_chunks: true
+  allowed_statuses:
+    - "现行"
+    - "废止"
+    - "外院参考"
+    - "试行"
+  # 上云前禁送模式：query 与每条 chunk 的文本字段都扫描，命中即抛错
+  # 数字两侧加边界，避免把检索分数的小数尾数误判成证件号
+  # 这是最后一道兜底闸，不替代 data/patient/ 与 data/documents/ 的物理隔离
+  forbidden_patterns:
+    - 'data/patient/'
+    - '(?<![\d.])\d{17}[\dXx](?![\d.])'
+    - '(?<![\d.])1[3-9]\d{9}(?![\d.])'
+    - '住院号[:：]?\s*\d{6,}'
+
+# 生成与推理链（步骤 11 启用）
+# 本轮只做可注入客户端 + 完整校验链，真实调用需自行填入 DEEPSEEK_API_KEY
+answer:
+  answer_version: "0.1.0"
+  # 同一个问题（单次提问）最多调用云端模型 3 次 = 首次 1 次 + 重试 2 次。
+  # 注意每次重试都会产生一次 API 调用费用；3 次全部失败后不再重试，
+  # 而是返回 retry_exhausted=true 交前端询问用户「再试一次 / 换个问法」。
+  max_retries: 2
+  # 单次调用超时上限。xing4.0-29b-a4b 实测仍可能耗时 30s 左右（含排队），
+  # 由 60s 提高到 120s，避免慢响应被误判为失败并消耗一次重试。
+  request_timeout_seconds: 120
+  max_tokens: 2048
+  # 追加式审计日志，只写元数据（不含 query 原文、prompt 全文、chunk 正文、密钥）
+  audit_log: "output/llm_audit.jsonl"
+
+# API 后端（步骤 12 启用）
+api:
+  host: "127.0.0.1"
+  port: 8000
+  # 本机自用，默认不开跨域；前后端分离部署时再填具体来源
+  cors_origins: []
+  # 启动时缺索引/模板等必需文件就明确报错，不要等第一个请求才失败
+  strict_startup: true
+
+# 前端页面（步骤 13 启用，由 FastAPI 同源托管，无 CDN、无构建链）
+web:
+  page_title: "护理部制度资料查询"
+  # 答案放可编辑文本框，步骤 14 导出以人工确认后的内容为准
+  editable_answer: true
+  # 忠实度 / 剔除论断 / 出处放在折叠区，不混入正文
+  show_quality_panel: true
+
+# Word 导出（步骤 14 启用）
+export:
+  export_version: "0.1.0"
+  page_title: "护理部制度资料查询结果"
+  filename_prefix: "护理部查询"
+  # 页脚为显式 AIGC 标识；doc.core_properties.comments 为隐式标识
+  aigc_footer: "本内容由 AI 辅助生成，经人工核对；非医嘱，需结合临床判断"
+  # 只删这些固定行标记与小节，其余一律保留（含人工补写内容）
+  strip_markers:
+    - '^\s*-\s*出处：'
+    - '^\s*-\s*依据：'
+  strip_sections:
+    - "## 未通过引用核验（已剔除）"
+  # 追加式导出审计，只写元数据，绝不写导出正文
+  audit_log: "output/export_audit.jsonl"
+
+# 权限控制（步骤 15 启用）
+# 真实角色优先读 config/.env 的 CURRENT_ROLE；未配置时用这里的默认值
+# 前端不再提交角色，API 一律使用服务端解析出的角色
+permissions:
+  default_role: "护理部主任"
+  allowed_roles:
+    - "护理部主任"
+    - "护理部干事"
+    - "护士长"
+    - "临床护士"
+
+# 源文件安全副本（步骤 21 启用）
+# 前端只传 doc_id，服务端按台账白名单复制，绝不回显源路径
+# 格式白名单(.docx/.pdf)为安全硬编码，不在此处配置，防止改配置放宽红线
+# 副本落在 output/（已被 gitignore 排除）
+source_copy:
+  output_dir: "output/source_copies"
+  audit_log: "output/source_copy_audit.jsonl"

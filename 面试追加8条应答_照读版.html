@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>护理部 RAG 项目 · 追加 8 条应答（面试照读版）</title>
+<style>
+  :root{
+    --bg:#f4f6f9; --card:#ffffff; --line:#dfe3e9;
+    --ink:#1e2632; --sub:#5b6572; --faint:#8b95a3;
+    --fact:#64748b; --principle:#2563eb; --trade:#d97706;
+    --reflect:#059669; --agent:#7c3aed; --danger:#dc2626;
+    --soft-blue:#eff5ff; --soft-purple:#f5f0ff; --soft-amber:#fff8ec;
+    --soft-green:#ecfdf5;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{
+    font-family:system-ui,"Microsoft YaHei","PingFang SC",sans-serif;
+    background:var(--bg); color:var(--ink);
+    line-height:1.6; font-size:13px; padding:22px 16px 40px;
+  }
+  .wrap{max-width:1000px; margin:0 auto;}
+
+  header{text-align:center; margin-bottom:16px;}
+  header h1{font-size:21px; font-weight:700; letter-spacing:.5px;}
+  header p{color:var(--sub); font-size:12px; margin-top:5px;}
+  .tag{display:inline-block; margin-top:9px; padding:3px 11px; border-radius:20px;
+    background:var(--soft-purple); color:var(--agent); font-size:11px; font-weight:600;}
+
+  .howto{
+    background:var(--soft-blue); border:1px solid #cfe0ff; border-radius:9px;
+    padding:11px 15px; font-size:12.5px; color:var(--ink); margin-bottom:16px;
+  }
+  .howto b{color:var(--principle);}
+
+  .layer{
+    font-size:13px; font-weight:700; margin:18px 0 9px; padding-left:10px;
+    border-left:4px solid var(--line); display:flex; justify-content:space-between;
+  }
+  .layer .hint{font-size:10.5px; font-weight:400; color:var(--faint);}
+  .layer.fact{border-left-color:var(--fact);}
+  .layer.principle{border-left-color:var(--principle);}
+  .layer.trade{border-left-color:var(--trade);}
+  .layer.reflect{border-left-color:var(--reflect);}
+  .layer.agent{border-left-color:var(--agent);}
+
+  .qa{
+    background:var(--card); border:1px solid var(--line); border-radius:10px;
+    padding:11px 14px 12px; margin-bottom:10px; break-inside:avoid;
+  }
+  .qa .q{font-size:14px; font-weight:700; margin-bottom:7px;}
+  .qa .q .n{
+    display:inline-flex; align-items:center; justify-content:center;
+    width:21px; height:21px; border-radius:6px; background:var(--principle);
+    color:#fff; font-size:11px; margin-right:7px; vertical-align:1px;
+  }
+  .qa.fact .q .n{background:var(--fact);}
+  .qa.principle .q .n{background:var(--principle);}
+  .qa.trade .q .n{background:var(--trade);}
+  .qa.reflect .q .n{background:var(--reflect);}
+  .qa.agent .q .n{background:var(--agent);}
+
+  .lab{display:inline-block; font-size:10.5px; font-weight:700; letter-spacing:.5px;
+    padding:2px 8px; border-radius:4px; margin-bottom:5px;}
+  .lab.say{background:var(--soft-blue); color:var(--principle);}
+  .lab.more{background:var(--soft-amber); color:#a16207;}
+
+  .say-box{
+    background:#f8fafc; border-left:4px solid var(--principle);
+    border-radius:0 8px 8px 0; padding:10px 13px; font-size:13.5px; line-height:1.85;
+  }
+  .say-box b{color:var(--principle); background:rgba(37,99,235,.08); padding:0 3px; border-radius:2px;}
+  code{background:#eef1f5; padding:0 3px; border-radius:3px; font-size:11px;
+    font-family:ui-monospace,Consolas,monospace;}
+  .say-box code{background:#e6ecf5;}
+
+  .more-box{
+    background:var(--soft-amber); border-radius:8px; padding:9px 13px;
+    font-size:12px; color:var(--ink); margin-top:9px;
+  }
+  .more-box ul{margin:2px 0 0 17px;}
+  .more-box li{margin:4px 0;}
+  .more-box b{color:#92400e;}
+  .more-box code{background:#fbeed6;}
+
+  .check{
+    margin-top:18px; background:var(--soft-green); border:1px solid #b7e7cf;
+    border-radius:9px; padding:11px 15px; font-size:12.5px;
+  }
+  .check h2{font-size:13px; margin-bottom:6px; color:#047857;}
+  .check p{color:var(--ink); line-height:1.8;}
+
+  footer{text-align:center; color:var(--faint); font-size:10.5px; margin-top:20px;}
+
+  @media print{
+    body{background:#fff; padding:0; font-size:11px;}
+    .wrap{max-width:100%;}
+    .qa,.check,.howto{box-shadow:none;}
+    .say-box,.more-box,.check,.howto,.lab,.q .n{
+      -webkit-print-color-adjust:exact; print-color-adjust:exact;
+    }
+    footer{display:none;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <h1>护理部 RAG 项目 · 追加 8 条应答（面试照读版）</h1>
+    <p>从速查卡单独抽出 · 每条含「照读应答 + 被追问时的展开要点」· 打印后可直接扫读</p>
+    <span class="tag">对应：十问之后的三轮后续任务（步骤 21 / 步骤 22 / 白名单核对与资料清理）</span>
+  </header>
+
+  <div class="howto">
+    <b>这份材料解决什么问题：</b>速查卡与「技术问答照读版」是首期十问的快照。之后我又做了<b>查看源文件（步骤 21）、登录认证（步骤 22）、白名单核对与资料清理</b>，这 8 条是当时补进速查卡的新应答。面试官问「<b>后来又做了什么</b>」或往安全、工程规范方向深挖时，用这份。<b>每条先念蓝框（约 15–25 秒），被追问再展开黄框。</b>逻辑顺序仍是：先给结论 → 再说怎么做 → 最后讲为什么。
+  </div>
+
+  <div class="layer fact">第一层 · 事实核查<span class="hint">排除背题 · 2 条</span></div>
+
+  <div class="qa fact">
+    <div class="q"><span class="n">1</span>登录与数据门禁？</div>
+    <span class="lab say">照读应答</span>
+    <div class="say-box">4 个预置账号、加盐哈希 + <b>HMAC 令牌</b>（8h）；<code>can_read_data()</code> 仅主任/干事，护士 403；制度问答仍免登录。</div>
+    <span class="lab more">被追问时展开</span>
+    <div class="more-box">
+      <ul>
+        <li><b>HMAC 令牌</b>：HMAC 是「带密钥的哈希签名」。负载含 <code>sub / role / iat / exp</code>，密钥取 <code>.env</code> 的 <code>AUTH_SECRET</code>（不进版本库）；篡改负载任何一个字，验签就失败，所以前端改不了自己的角色。</li>
+        <li><b>加盐哈希</b>：每个账号一个独立随机盐，迭代 21 万次后存 <code>config/accounts.json</code>，<b>不存明文</b>。账号文件即使泄露，也得逐账号暴力破解。校验用 <code>hmac.compare_digest</code> 做<b>常量时间比较</b>，避免通过响应耗时推断哈希前缀（时序攻击）。</li>
+        <li><b>401 与 403 的区别</b>：401 是「没认证」——无令牌、令牌非法、密码错；403 是「认证了但没权限」——护士长 / 临床护士访问 <code>/api/data/status</code>。数据权限白名单 <code>DATA_READ_ROLES</code> 只含护理部主任、护理部干事。</li>
+        <li><b>为什么制度问答免登录</b>：台账 13 份制度的 <code>visible_roles</code> 都是「全部」，对四种角色都可见，不涉及敏感数据。全站强制登录是过度设计。</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="qa fact">
+    <div class="q"><span class="n">2</span>能看源文件吗？</div>
+    <span class="lab say">照读应答</span>
+    <div class="say-box">能，但只给<b>原件副本</b>：前端只传 <code>doc_id</code>，服务端 7 层校验后复制到 <code>output/source_copies/</code>，绝不回绝对磁盘路径。</div>
+    <span class="lab more">被追问时展开</span>
+    <div class="more-box">
+      <ul>
+        <li><b>7 层校验</b>（<code>src/api/source_copy.py</code> 的 <code>copy_source()</code>）：① 只收 <code>doc_id</code>、拒收任何路径字段 → ② 编号格式正则 → ③ 台账白名单（必须登记且唯一）→ ④ 角色可见性复核 → ⑤ 解析后路径必须落在 <code>data/documents/</code> 内 → ⑥ 格式仅 <code>.docx/.pdf</code> → ⑦ 副本名只由 <code>doc_id</code> 生成。审计日志只写元数据（编号/角色/字节/SHA-256 前 12 位），<b>不写源路径与正文</b>。</li>
+        <li><b>为什么不给路径、也不做下载接口</b>：不暴露 <code>data/documents/</code> 的真实目录结构；沿用 Word 导出的「只给相对路径、手动取用」模式。但更关键的是下一题说的攻击面判断。</li>
+        <li><b>副本名只由编号生成</b>：不用原始文件名，杜绝文件名里藏 <code>../</code> 造成的二次路径注入。格式白名单<b>故意硬编码在代码里</b>，不放进 <code>config.yaml</code>，防止改配置就能放宽安全红线。</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="layer principle">第二层 · 原理深挖<span class="hint">排除调包 · 1 条</span></div>
+
+  <div class="qa principle">
+    <div class="q"><span class="n">3</span>看源文件为何给副本不给路径？</div>
+    <span class="lab say">照读应答</span>
+    <div class="say-box">真正的攻击面不是<b>看到路径</b>，而是<b>能否指定复制任意文件</b>；服务端只收 <code>doc_id</code>，7 层校验全 fail-closed。</div>
+    <span class="lab more">被追问时展开</span>
+    <div class="more-box">
+      <ul>
+        <li><b>fail-closed（失败即关闭）</b>：任何一层校验不通过，一律抛错拒绝，<b>绝不静默放行或降级</b>。对应 HTTP 400/500，且只回异常类型与可读提示，不回显内部路径。与之相反的是 fail-open（出错就放行），在权限场景是危险的。</li>
+        <li><b>攻击面判断怎么来的</b>：用户「看到」路径本身不产生越权；真正危险的是「用户能指定服务端去读哪个文件」——那就是任意文件读取漏洞。所以设计成前端连路径字段都没有，服务端按编号去台账查，从根上消除这个能力。</li>
+        <li><b>目录穿越怎么防</b>：解析后路径用 <code>relative_to(docs_root)</code> 校验，若台账被篡改成 <code>../</code> 跳出目录会直接失败。</li>
+        <li><b>真实缺陷与修复</b>：台账 <code>file_path</code> 是<b>项目根相对路径</b>（如 <code>data/documents/xxx.docx</code>），初版按「文档目录 + 文件名」二次拼接导致真实环境报「源文件不存在」。修复加了 <code>project_root</code> 注入参数兼容两种形态，并补回归测试 <code>test_project_root_relative_ledger_path</code>。</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="layer trade">第三层 · 权衡取舍<span class="hint">看工程判断 · 2 条</span></div>
+
+  <div class="qa trade">
+    <div class="q"><span class="n">4</span>为何不全站强制登录？</div>
+    <span class="lab say">照读应答</span>
+    <div class="say-box">按<b>数据敏感度分层</b>：13 份制度对四角色都可见，免登录；病人数据才走令牌门禁。守住边界又不牺牲体验。</div>
+    <span class="lab more">被追问时展开</span>
+    <div class="more-box">
+      <ul>
+        <li><b>分层设计的收益与代价</b>：收益是制度查询零门槛、认证链路不拖慢高频操作；代价是系统里同时存在「固定角色」与「令牌角色」两套身份来源，需要明确各自适用范围（制度链路用 <code>app.state.current_role</code>，数据链路用 <code>can_read_data()</code>）。</li>
+        <li><b>令牌为什么放 sessionStorage</b>：会话存储关闭标签页即失效，不像 localStorage 长期落盘，降低令牌被截获后长期滥用的风险；再叠加 8 小时过期。</li>
+        <li><b>什么时候会改主意</b>：如果台账里出现只对部分角色可见的制度文档，制度问答就必须接令牌了——届时才把全站登录提上日程。这叫「按约束变化调整设计」，不是一开始拍脑袋定死。</li>
+        <li><b>认证只负责认出谁在调用</b>，本身不碰任何患者数据，符合通路 A 本地处理红线。</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="qa trade">
+    <div class="q"><span class="n">5</span>白名单为何必须是台账？</div>
+    <span class="lab say">照读应答</span>
+    <div class="say-box">台账登记来源与可见角色；若放行 <code>data/</code> 下所有文件，隔离区的患者 HIS 截图会被复制出去。</div>
+    <span class="lab more">被追问时展开</span>
+    <div class="more-box">
+      <ul>
+        <li><b>系统里「白名单」有三处含义，别混</b>：① 台账白名单（哪些文档登记入库）② 证据 <code>chunk_id</code> 白名单（答案的引文必须来自召回证据）③ 外发禁送黑名单（哪些内容禁止上云）。本题指第一处。</li>
+        <li><b>具体反例</b>：含真实患者 HIS 截图的《医嘱查对流程》被隔离在 <code>data/patient/_quarantined_docx/</code>，<b>不在台账 13 份现行文档内</b>，也不入索引。若白名单写成「<code>data/</code> 目录下所有文件」，它就会被复制出去——直接违反双通路红线。白名单查询这一步天然挡住它。</li>
+        <li><b>核对结论</b>：台账 13 份全为制度类、<code>visible_roles</code> 均为「全部」，已满足「制度进、病人信息不进」；不需要改代码，只需确认台账。</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="layer reflect">第四层 · 反思进化<span class="hint">看成长空间 · 2 条</span></div>
+
+  <div class="qa reflect">
+    <div class="q"><span class="n">6</span>测试踩过什么盲区？</div>
+    <span class="lab say">照读应答</span>
+    <div class="say-box">单测用临时目录+文件名形态，掩盖了台账<b>项目根相对路径</b>的真实形态，端到端才暴露；教训：<b>必须做真实数据形态的回归</b>。</div>
+    <span class="lab more">被追问时展开</span>
+    <div class="more-box">
+      <ul>
+        <li><b>缺陷本身</b>：初版 <code>copy_source()</code> 用 <code>docs_root / relative_path</code> 拼接，而真实台账里 <code>relative_path</code> 已经是 <code>data/documents/xxx.docx</code>，等于把前缀拼了两遍，真实调用报「源文件不存在」。</li>
+        <li><b>为什么单测没发现</b>：单测用临时目录 + 纯文件名构造台账，恰好是「文档目录 + 文件名」能拼对的形态。<b>测试替身越干净，越可能偏离真实数据形态</b>——这是测试设计本身的盲区，不是逻辑写错。</li>
+        <li><b>修复与防复发</b>：加 <code>project_root</code> 注入参数兼容两种路径形态，统一用 <code>relative_to(docs_root)</code> 校验防穿越；补一条用<b>真实台账</b>跑的回归测试。教训：涉及路径、格式、外部数据时，必须有一条用真实产物跑的端到端验证，不能只靠临时目录单测。</li>
+        <li><b>与「最难的 bug」区分</b>：速查卡里那个是桩模式 73% 误拒答（引用桩引用了证据窗口外的 chunk，改动态取后降到 0）；这个是测试形态盲区。两者可配套讲，体现「既能修 bug，也能反思测试方法」。</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="qa reflect">
+    <div class="q"><span class="n">7</span>删文件怎么保证不误删？</div>
+    <span class="lab say">照读应答</span>
+    <div class="say-box">先只读扫描出清单与体积 → 加粗警告列风险 → 确认范围 → 分两批（10+6）移入<b>系统回收站</b>可还原；台账 13 份与索引未受影响。</div>
+    <span class="lab more">被追问时展开</span>
+    <div class="more-box">
+      <ul>
+        <li><b>对象与规模</b>：<code>data/_non_rag/</code> 下 16 份当初因格式老 / 重复 / 低质被移出的文件，共 381.53 MB。风险明细里点明：两份是清洗版原件备份、两个视频占大头、git 无副本。</li>
+        <li><b>五步流程</b>：只读扫描出清单 → 加粗警告 + 列出风险 → 请需求方确认范围 → 小批量分两批（10 + 6）、每批后校验 → 用系统回收站可还原，而不是 <code>rm</code> 直接删。事后核实台账 13 份完整、索引完好、服务健康检查全绿。</li>
+        <li><b>怎么做到可还原</b>：Windows 下用 <code>ctypes</code> 调 <code>SHFileOperationW</code> 并带 <code>FOF_ALLOWUNDO</code> 标志；<code>SHQueryRecycleBinW</code> 核实回收站 382.6 MB 与删除量吻合。环境适配经验：PowerShell 的 <code>Add-Type</code> 在该环境被安全策略拦截，改走 ctypes + Win32 API 才做成。</li>
+        <li><b>通用原则</b>：破坏性操作＝先只读 → 再确认 → 可回滚。项目涉及真实患者资料时，这条比「会写删除脚本」更值得讲。</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="layer agent">Agent 专项追问<span class="hint">岗位核心 · 1 条</span></div>
+
+  <div class="qa agent">
+    <div class="q"><span class="n">8</span>身份门禁对应 Agent 什么机制？</div>
+    <span class="lab say">照读应答</span>
+    <div class="say-box">令牌角色 → <b>条件路由</b>的准入判定；<code>can_read_data()</code> 是 tool 调用前的权限闸，与"准入闸+预算"同属<b>自主停止/可控性</b>设计。</div>
+    <span class="lab more">被追问时展开</span>
+    <div class="more-box">
+      <ul>
+        <li><b>条件路由（conditional edge）</b>：在 LangGraph 这类框架里，指根据当前 State 决定下一步走哪个节点。这里「令牌里的角色」就是 State 的一部分，决定请求能否进入「病人数据查询」这个节点——所以身份门禁在概念上就是一条准入条件边。</li>
+        <li><b>tool 调用前的权限闸</b>：Agent 里模型决定调用哪个工具，但工具真正执行前仍应有程序化校验。<code>can_read_data()</code> 就是这个位置：不依赖模型自觉，由代码硬判定，符合「关键约束不能交给概率系统」。</li>
+        <li><b>和已有机制的连线</b>：准入闸 + 3 次预算决定「要不要调、调几次」；失败归类 + 人工确认构成 reflection / HITL；这里的权限闸与它们同属<b>可控性 / 自主停止</b>这一族设计。面试时把项目实现翻译成 Agent 语言，比罗列功能清单更能体现岗位匹配度。</li>
+        <li><b>诚实边界</b>：没有 LangGraph / 多智能体实战，理解的是概念与同类思想（双通路由是单节点的条件路由）。不硬吹。</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="check">
+    <h2>面试前数字核对（说错一个就露馅）</h2>
+    <p>13 份制度 / 212 chunk / 69 题 / <b>513 项测试全绿</b>；相似度三分区 0.59 / 0.35，中间带 BM25 命中≥10 且最高分≥7.0，Rerank 二次拒答 −1.0；召回 10 → 重排 → 截 5；最多调用模型 3 次、超时 120 秒；登录令牌 8 小时、数据权限仅主任/干事；8 个业务端点；云端模型 <code>xing4.0-29b-a4b</code>。</p>
+  </div>
+
+  <footer>护理部 RAG 项目 · 追加 8 条应答（面试照读版）· 与「面试速查卡_Agent岗」「技术问答_面试照读版」配套使用 · A4 纵向、缩放 90% 打印</footer>
+
+</div>
+</body>
+</html>

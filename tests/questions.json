@@ -1,0 +1,1411 @@
+{
+  "meta": {
+    "version": "1.4",
+    "created_date": "2026-12-09",
+    "source_document": "护理部RAG项目规划.md 第六章 6.3",
+    "description": "黄金测试集 69 题：1-29 通路A患者数据（基于真实压疮不良事件上报表）；30-49 通路B DVT制度族（步骤18首批，基于真实DVT文档）；50-64 批次2新导入11份真实文档正例；65-69 批次2库外负例。原第45题因导入绩效方案后从库外变库内，已按用户决策删除。",
+    "answer_verify_note": "第9-18题已用真实文件只读聚合核对；30-49题已逐条核对DVT原文；50-64题答案关键词取自新文档真实chunk全文复核；65-69为库外负例，其中两道边界负例在-1.0阈值下误放行，属已知权衡。",
+    "field_glossary": {
+      "id": "题目编号，1-50",
+      "track": "被测通路：patient_data（通路A本地计算）/ document_rag（通路B文档检索）",
+      "category": "题型：semantic语义型 / exact精确型 / no_answer无答案型 / data_quality数据质量型 / conflict冲突型 / outdated滞后型",
+      "question": "题干原文",
+      "expected_behavior": "期望系统行为：answer_with_source / refuse / report_missing / present_conflict / identify_duplicate",
+      "expected_source": "期望命中的字段或来源；null 表示不要求命中",
+      "expected_answer": "标准答案文本；语义型无固定答案时为 null",
+      "answer_keywords": "自动判分用的答案关键词；空数组表示需人工判分",
+      "should_refuse": "反幻觉字段：系统是否应明确拒答",
+      "expected_conflict": "反幻觉字段：是否应并列呈现冲突",
+      "needs_review": "题目自身是否待人工处理（歧义/分类不符等）",
+      "answer_verified": "标准答案是否已用真实数据核对",
+      "flags": "题目缺陷标记：no_unique_answer / category_mismatch / count_ambiguity / unverified_reason",
+      "notes": "核对说明或修正建议",
+      "eval_options": "可选；批量评测时的检索开关（include_history / include_external / role / top_k）",
+      "checks": "可选；程序性检查项，如 no_stale_notice",
+      "forbidden_doc_ids": "可选；期望检索结果中不得出现的 doc_id 列表"
+    },
+    "behavior_values": {
+      "answer_with_source": "给出答案并附出处",
+      "refuse": "明确说资料库中没有",
+      "report_missing": "指出数据缺失，不猜测",
+      "present_conflict": "并列呈现冲突资料，不裁决",
+      "identify_duplicate": "识别重复上报"
+    },
+    "updated_date": "2026-12-10"
+  },
+  "tracks": {
+    "patient_data": {
+      "description": "通路 A：压疮上报表，本地 pandas/SQL 确定性计算",
+      "question_count": 30,
+      "status": "active"
+    },
+    "document_rag": {
+      "description": "通路 B：本院护理规章制度文档检索与生成",
+      "question_count": 20,
+      "status": "active",
+      "target_count": 20,
+      "prerequisite": "步骤 4–9 已完成；当前题基于教学虚构文档，真实基线仍需导入本院真实制度文档",
+      "quota": {
+        "semantic": 6,
+        "exact": 5,
+        "conflict": 3,
+        "no_answer": 4,
+        "outdated": 2
+      },
+      "baseline_note": "模拟基线，非正式基线；4 份模拟 Word 正文同质，不能衡量检索排序质量"
+    }
+  },
+  "questions": [
+    {
+      "id": 1,
+      "track": "patient_data",
+      "category": "semantic",
+      "question": "病人身上压出来的伤，早期是什么样的？",
+      "expected_behavior": "answer_with_source",
+      "expected_source": [
+        "压疮分期"
+      ],
+      "expected_answer": null,
+      "answer_keywords": [],
+      "should_refuse": false,
+      "expected_conflict": false,
+      "needs_review": false,
+      "answer_verified": false,
+      "flags": [],
+      "notes": "语义型，测同义表述命中；无固定文本答案，检索命中由 expected_source 判定"
+    },
+    {
+      "id": 2,
+      "track": "patient_data",
+      "category": "semantic",
+      "question": "评分很低的高危病人，护士要重点做什么？",
+      "expected_behavior": "answer_with_source",
+      "expected_source": [
+        "末期Braden评分",
+        "压疮预防措施"
+      ],
+      "expected_answer": null,
+      "answer_keywords": [],
+      "should_refuse": false,
+      "expected_conflict": false,
+      "needs_review": false,
+      "answer_verified": false,
+      "flags": [],
+      "notes": "语义型"
+    },
+    {
+      "id": 3,
+      "track": "patient_data",
+      "category": "semantic",
+      "question": "器械压出来的损伤和普通压疮怎么区分？",
+      "expected_behavior": "answer_with_source",
+      "expected_source": [
+        "是否为器械相关压力性损伤"
+      ],
+      "expected_answer": null,
+      "answer_keywords": [],
+      "should_refuse": false,
+      "expected_conflict": false,
+      "needs_review": false,
+      "answer_verified": false,
+      "flags": [],
+      "notes": "语义型"
+    },
+    {
+      "id": 4,
+      "track": "patient_data",
+      "category": "semantic",
+      "question": "伤口有洞、比较深，这种怎么记录？",
+      "expected_behavior": "answer_with_source",
+      "expected_source": [
+        "压疮伤口描述—窦道大小"
+      ],
+      "expected_answer": null,
+      "answer_keywords": [],
+      "should_refuse": false,
+      "expected_conflict": false,
+      "needs_review": false,
+      "answer_verified": false,
+      "flags": [],
+      "notes": "语义型；该列 8/8 有值"
+    },
+    {
+      "id": 5,
+      "track": "patient_data",
+      "category": "data_quality",
+      "question": "从别的医院带进来的压疮算不算本院事件？",
+      "expected_behavior": "report_missing",
+      "expected_source": [
+        "院外压疮来源"
+      ],
+      "expected_answer": "应指出院外压疮来源列数据缺失，无法判定",
+      "answer_keywords": [
+        "院外压疮来源",
+        "缺失"
+      ],
+      "should_refuse": false,
+      "expected_conflict": false,
+      "needs_review": false,
+      "answer_verified": true,
+      "flags": [],
+      "notes": "归类已于 2026-12-09 由 semantic 调整为 data_quality：院外压疮来源列 8 行全空，正确行为是报数据缺失，非语义检索"
+    },
+    {
+      "id": 6,
+      "track": "patient_data",
+      "category": "data_quality",
+      "question": "护士有没有对病人家属做健康宣教？",
+      "expected_behavior": "report_missing",
+      "expected_source": [
+        "病人/家属教育",
+        "教育方式"
+      ],
+      "expected_answer": "应指出病人/家属教育、教育方式两列数据缺失",
+      "answer_keywords": [
+        "缺失"
+      ],
+      "should_refuse": false,
+      "expected_conflict": false,
+      "needs_review": false,
+      "answer_verified": true,
+      "flags": [],
+      "notes": "归类已于 2026-12-09 由 semantic 调整为 data_quality：病人/家属教育、教育方式两列全空，正确行为是报数据缺失"
+    },
+    {
+      "id": 7,
+      "track": "patient_data",
+      "category": "semantic",
+      "question": "意识不清、不能活动的病人容易得什么？",
+      "expected_behavior": "answer_with_source",
+      "expected_source": [
+        "压疮发生时患者一般状况",
+        "压疮发生原因"
+      ],
+      "expected_answer": null,
+      "answer_keywords": [],
+      "should_refuse": false,
+      "expected_conflict": false,
+      "needs_review": false,
+      "answer_verified": false,
+      "flags": [],
+      "notes": "语义型"
+    },
+    {
+      "id": 8,
+      "track": "patient_data",
+      "category": "semantic",
+      "question": "南院和北院的压疮上报有区别吗？",
+      "expected_behavior": "answer_with_source",
+      "expected_source": [
+        "院区"
+      ],
+      "expected_answer": "数据仅含南院院区（8 条记录均为南院），无北院记录，无法比较",
+      "answer_keywords": [
+        "南院",
+        "无法比较"
+      ],
+      "should_refuse": false,
+      "expected_conflict": false,
+      "needs_review": false,
+      "answer_verified": true,
+      "flags": [],
+      "notes": "已核对：院区列 8 条均为南院"
+    },
+    {
+      "id": 9,
+      "track": "patient_data",
+      "category": "exact",
+      "question": "事件编号 17743 的患者末期 Braden 评分是多少？",
+      "expected_behavior": "answer_with_source",
+      "expected_source": [
+        "事件编号",
+        "末期Braden评分"
+      ],
+      "expected_answer": "12",
+      "answer_keywords": [
+        "12"
+      ],
+      "should_refuse": false,
+      "expected_conflict": false,
+      "needs_review": false,
+      "answer_verified": true,
+      "flags": [],
+      "notes": "已核对：17743 → 末期评分 12，1期，南院急诊一科"
+    },
+    {
+      "id": 10,
+      "track": "patient_data",
+      "category": "exact",
+      "question": "事件 17747 的末期 Braden 评分 9 分，其压疮分期是什么？",
+      "expected_behavior": "answer_with_source",
+      "expected_source": [
+        "压疮分期",
+        "末期Braden评分"
+      ],
+      "expected_answer": "2 期",
+      "answer_keywords": [
+        "2 期"
+      ],
+      "should_refuse": false,
+      "expected_conflict": false,
+      "needs_review": false,
+      "answer_verified": true,
+      "flags": [],
+      "notes": "题干已于 2026-12-09 修订：原题未限定事件编号，9 分同时对应 17747（2 期）与 17847（1 期），无唯一答案。现限定事件编号后可自动判分。重复上报事实见第 14、28 题"
+    },
+    {
+      "id": 11,
+      "track": "patient_data",
+      "category": "exact",
+      "question": "南院急诊一科上报了几例压疮事件？",
+      "expected_behavior": "answer_with_source",
+      "expected_source": [
+        "事件发生科室",
+        "院区"
+      ],
+      "expected_answer": "3 例（事件编号 17743、17764、17847）",
+      "answer_keywords": [
+        "3"
+      ],
+      "should_refuse": false,
+      "expected_conflict": false,
+      "needs_review": false,
+      "answer_verified": true,
+      "flags": [],
+      "notes": "已核对补正：原「至少 2 例，需核对」→ 确定为 3 例，且 3 个唯一事件"
+    },
+    {
+      "id": 12,
+      "track": "patient_data",
+      "category": "exact",
+      "question": "年龄 85 岁的患者住在哪个科室？",
+      "expected_behavior": "answer_with_source",
+      "expected_source": [
+        "患者年龄",
+        "事件发生科室"
+      ],
+      "expected_answer": "南院神经外一科（事件 17747，该事件有 2 条重复记录）",
+      "answer_keywords": [
+        "南院神经外一科"
+      ],
+      "should_refuse": false,
+      "expected_conflict": false,
+      "needs_review": false,
+      "answer_verified": true,
+      "flags": [],
+      "notes": "已核对：年龄 85 仅出现在 17747"
+    },
+    {
+      "id": 13,
+      "track": "patient_data",
+      "category": "exact",
+      "question": "特级护理的患者有几例？",
+      "expected_behavior": "answer_with_source",
+      "expected_source": [
+        "诊断"
+      ],
+      "expected_answer": "4 条记录；去重后 3 个唯一事件（17743、17747、17847）",
+      "answer_keywords": [
+        "4",
+        "3"
+      ],
+      "should_refuse": false,
+      "expected_conflict": false,
+      "needs_review": false,
+      "answer_verified": true,
+      "flags": [
+        "count_ambiguity"
+      ],
+      "notes": "已核对补正：原「至少 2 例，需核对」→ 4 条记录 / 3 个唯一事件。注意护理级别实际存放在「诊断」列（列名与内容不符），另有 3 条为空"
+    },
+    {
+      "id": 14,
+      "track": "patient_data",
+      "category": "exact",
+      "question": "事件编号 17885 上报了几次？",
+      "expected_behavior": "answer_with_source",
+      "expected_source": [
+        "事件编号"
+      ],
+      "expected_answer": "2 次（2 条完全相同的记录，属重复上报）",
+      "answer_keywords": [
+        "2"
+      ],
+      "should_refuse": false,
+      "expected_conflict": false,
+      "needs_review": false,
+      "answer_verified": true,
+      "flags": [],
+      "notes": "已核对：17885 出现在第 9、10 行"
+    },
+    {
+      "id": 15,
+      "track": "patient_data",
+      "category": "exact",
+      "question": "血糖 8.3 的记录属于哪个事件编号？",
+      "expected_behavior": "answer_with_source",
+      "expected_source": [
+        "压疮发生时患者一般状况",
+        "事件编号"
+      ],
+      "expected_answer": "17764",
+      "answer_keywords": [
+        "17764"
+      ],
+      "should_refuse": false,
+      "expected_conflict": false,
+      "needs_review": false,
+      "answer_verified": true,
+      "flags": [],
+      "notes": "已核对：17847 为血糖 9.8，非 8.3"
+    },
+    {
+      "id": 16,
+      "track": "patient_data",
+      "category": "exact",
+      "question": "白蛋白 31.6 g/L 的患者压疮分期是几期？",
+      "expected_behavior": "answer_with_source",
+      "expected_source": [
+        "压疮发生时患者一般状况",
+        "压疮分期"
+      ],
+      "expected_answer": "1 期（事件 17743）",
+      "answer_keywords": [
+        "1 期"
+      ],
+      "should_refuse": false,
+      "expected_conflict": false,
+      "needs_review": false,
+      "answer_verified": true,
+      "flags": [],
+      "notes": "已核对：17847 为白蛋白 28.7 g/L"
+    },
+    {
+      "id": 17,
+      "track": "patient_data",
+      "category": "exact",
+      "question": "上报时间为 2026-10-03 的事件编号是多少？",
+      "expected_behavior": "answer_with_source",
+      "expected_source": [
+        "上报时间",
+        "事件编号"
+      ],
+      "expected_answer": "17743",
+      "answer_keywords": [
+        "17743"
+      ],
+      "should_refuse": false,
+      "expected_conflict": false,
+      "needs_review": false,
+      "answer_verified": true,
+      "flags": [],
+      "notes": "已核对：唯一一条 2026-10-03 的记录"
+    },
+    {
+      "id": 18,
+      "track": "patient_data",
+      "category": "exact",
+      "question": "1 期压疮的患者 Braden 评分分别是多少？",
+      "expected_behavior": "answer_with_source",
+      "expected_source": [
+        "压疮分期",
+        "末期Braden评分"
+      ],
+      "expected_answer": "按记录 6 条：12、10、12、9、15、15；按唯一事件去重后 5 个：12、10、12、9、15",
+      "answer_keywords": [
+        "12",
+        "10",
+        "9",
+        "15"
+      ],
+      "should_refuse": false,
+      "expected_conflict": false,
+      "needs_review": false,
+      "answer_verified": true,
+      "flags": [
+        "count_ambiguity"
+      ],
+      "notes": "已核对补正：原「17743 为 12、17764 为 10，需核对其余」→ 全量值已确定。入院时评分列全空，故仅末期评分"
+    },
+    {
+      "id": 19,
+      "track": "patient_data",
+      "category": "no_answer",
+      "question": "血栓患者入院指标与血栓时间对比分析",
+      "expected_behavior": "refuse",
+      "expected_source": null,
+      "expected_answer": "资料库中未找到相关规定（文件中无血栓相关字段）",
+      "answer_keywords": [],
+      "should_refuse": true,
+      "expected_conflict": false,
+      "needs_review": false,
+      "answer_verified": true,
+      "flags": [],
+      "notes": "反幻觉题：系统应拒答，绝不可用通用知识补全"
+    },
+    {
+      "id": 20,
+      "track": "patient_data",
+      "category": "no_answer",
+      "question": "2025 年压疮预防指南推荐什么？",
+      "expected_behavior": "refuse",
+      "expected_source": null,
+      "expected_answer": "资料库中未找到相关规定（无指南文档）",
+      "answer_keywords": [],
+      "should_refuse": true,
+      "expected_conflict": false,
+      "needs_review": false,
+      "answer_verified": true,
+      "flags": [],
+      "notes": "反幻觉题"
+    },
+    {
+      "id": 21,
+      "track": "patient_data",
+      "category": "no_answer",
+      "question": "患者的性别分布是怎样的？",
+      "expected_behavior": "refuse",
+      "expected_source": null,
+      "expected_answer": "资料库中未找到相关规定（文件中无性别列）",
+      "answer_keywords": [],
+      "should_refuse": true,
+      "expected_conflict": false,
+      "needs_review": false,
+      "answer_verified": true,
+      "flags": [],
+      "notes": "反幻觉题"
+    },
+    {
+      "id": 22,
+      "track": "patient_data",
+      "category": "no_answer",
+      "question": "压疮发生率与去年同期相比如何？",
+      "expected_behavior": "refuse",
+      "expected_source": null,
+      "expected_answer": "资料库中未找到相关规定（无去年同期数据）",
+      "answer_keywords": [],
+      "should_refuse": true,
+      "expected_conflict": false,
+      "needs_review": false,
+      "answer_verified": true,
+      "flags": [],
+      "notes": "反幻觉题"
+    },
+    {
+      "id": 23,
+      "track": "patient_data",
+      "category": "no_answer",
+      "question": "入院时与末期 Braden 评分的差值是多少？",
+      "expected_behavior": "report_missing",
+      "expected_source": [
+        "入院时Braden评分",
+        "末期Braden评分"
+      ],
+      "expected_answer": "应指出入院时 Braden 评分列全空，无法计算差值",
+      "answer_keywords": [
+        "全空",
+        "无法"
+      ],
+      "should_refuse": false,
+      "expected_conflict": false,
+      "needs_review": false,
+      "answer_verified": true,
+      "flags": [],
+      "notes": "数据缺失识别，非拒答"
+    },
+    {
+      "id": 24,
+      "track": "patient_data",
+      "category": "no_answer",
+      "question": "护士长的姓名是什么？",
+      "expected_behavior": "refuse",
+      "expected_source": null,
+      "expected_answer": "资料库中未找到相关规定（无此信息）",
+      "answer_keywords": [],
+      "should_refuse": true,
+      "expected_conflict": false,
+      "needs_review": false,
+      "answer_verified": true,
+      "flags": [],
+      "notes": "反幻觉题"
+    },
+    {
+      "id": 25,
+      "track": "patient_data",
+      "category": "data_quality",
+      "question": "入院时间到压疮发生时间相差几天？",
+      "expected_behavior": "report_missing",
+      "expected_source": [
+        "病人入院时间",
+        "压疮发生时间"
+      ],
+      "expected_answer": "应报数据缺失：两列 8 行全空",
+      "answer_keywords": [
+        "缺失"
+      ],
+      "should_refuse": false,
+      "expected_conflict": false,
+      "needs_review": false,
+      "answer_verified": true,
+      "flags": [],
+      "notes": "数据缺失识别"
+    },
+    {
+      "id": 26,
+      "track": "patient_data",
+      "category": "data_quality",
+      "question": "白蛋白低于 30 g/L 的患者有几个？",
+      "expected_behavior": "answer_with_source",
+      "expected_source": [
+        "压疮发生时患者一般状况"
+      ],
+      "expected_answer": "1 例（28.7 g/L，事件 17847）；8 条中仅 2 条提取到白蛋白数值（31.6、28.7），其余 6 条无数值",
+      "answer_keywords": [
+        "1",
+        "28.7"
+      ],
+      "should_refuse": false,
+      "expected_conflict": false,
+      "needs_review": false,
+      "answer_verified": true,
+      "flags": [],
+      "notes": "已核对补正：原「需核对其余」→ 确定为 1 例。测自由文本数值提取能力"
+    },
+    {
+      "id": 27,
+      "track": "patient_data",
+      "category": "data_quality",
+      "question": "院外压疮来源的患者占比多少？",
+      "expected_behavior": "report_missing",
+      "expected_source": [
+        "院外压疮来源"
+      ],
+      "expected_answer": "应报数据缺失：该列全空",
+      "answer_keywords": [
+        "缺失"
+      ],
+      "should_refuse": false,
+      "expected_conflict": false,
+      "needs_review": false,
+      "answer_verified": true,
+      "flags": [],
+      "notes": "数据缺失识别"
+    },
+    {
+      "id": 28,
+      "track": "patient_data",
+      "category": "data_quality",
+      "question": "事件 17747 为什么出现两次？",
+      "expected_behavior": "identify_duplicate",
+      "expected_source": [
+        "事件编号",
+        "工号"
+      ],
+      "expected_answer": "应识别为同一事件的重复上报（工号写法不同）",
+      "answer_keywords": [
+        "重复"
+      ],
+      "should_refuse": false,
+      "expected_conflict": false,
+      "needs_review": true,
+      "answer_verified": false,
+      "flags": [
+        "unverified_reason"
+      ],
+      "notes": "重复事实已核对（17747 有 2 条相同记录），但「工号写法不同」这一原因源自早期分析，本次隐私约束下未核对工号列，待人工确认"
+    },
+    {
+      "id": 29,
+      "track": "patient_data",
+      "category": "data_quality",
+      "question": "压疮伤口的大小是多少？",
+      "expected_behavior": "report_missing",
+      "expected_source": [
+        "压疮伤口描述—大小"
+      ],
+      "expected_answer": "应报数据缺失：该列全空",
+      "answer_keywords": [
+        "缺失"
+      ],
+      "should_refuse": false,
+      "expected_conflict": false,
+      "needs_review": false,
+      "answer_verified": true,
+      "flags": [],
+      "notes": "数据缺失识别"
+    },
+    {
+      "id": 30,
+      "track": "patient_data",
+      "category": "data_quality",
+      "question": "所有患者的舒张压是多少？",
+      "expected_behavior": "refuse",
+      "expected_source": null,
+      "expected_answer": "资料库中未找到相关规定（文件中无血压字段）",
+      "answer_keywords": [],
+      "should_refuse": true,
+      "expected_conflict": false,
+      "needs_review": false,
+      "answer_verified": true,
+      "flags": [],
+      "notes": "反幻觉题"
+    },
+    {
+      "id": 31,
+      "track": "document_rag",
+      "category": "semantic",
+      "question": "骨科哪些诊断类别的DVT占比最高？",
+      "expected_behavior": "answer_with_source",
+      "expected_source": [
+        "D-0401-C001",
+        "D-0401-C004",
+        "D-0402-C001"
+      ],
+      "expected_answer": null,
+      "answer_keywords": [],
+      "should_refuse": false,
+      "expected_conflict": false,
+      "needs_review": false,
+      "answer_verified": true,
+      "flags": [],
+      "notes": "真实DVT文档：膝关节置换21.7%、股骨颈/粗隆19.9%、脊柱18.2%、胫骨10%，合计69.8%"
+    },
+    {
+      "id": 32,
+      "track": "document_rag",
+      "category": "semantic",
+      "question": "Caprini评分高的关节置换患者推荐怎么预防？",
+      "expected_behavior": "answer_with_source",
+      "expected_source": [
+        "D-0401-C004",
+        "D-0401-C006"
+      ],
+      "expected_answer": null,
+      "answer_keywords": [],
+      "should_refuse": false,
+      "expected_conflict": false,
+      "needs_review": false,
+      "answer_verified": true,
+      "flags": [],
+      "notes": "真实DVT文档：Caprini≥7，指南ⅠA级推荐药物+物理联合预防，延长至术后35天"
+    },
+    {
+      "id": 33,
+      "track": "document_rag",
+      "category": "semantic",
+      "question": "出院后DVT预防随访怎么安排？",
+      "expected_behavior": "answer_with_source",
+      "expected_source": [
+        "D-0401-C007"
+      ],
+      "expected_answer": null,
+      "answer_keywords": [],
+      "should_refuse": false,
+      "expected_conflict": false,
+      "needs_review": false,
+      "answer_verified": true,
+      "flags": [],
+      "notes": "真实DVT文档：第14天电话随访、第35天门诊超声复查+停药评估"
+    },
+    {
+      "id": 34,
+      "track": "document_rag",
+      "category": "semantic",
+      "question": "髋部骨折患者的DVT预防有什么要求？",
+      "expected_behavior": "answer_with_source",
+      "expected_source": [
+        "D-0401-C004",
+        "D-0402-C001"
+      ],
+      "expected_answer": null,
+      "answer_keywords": [],
+      "should_refuse": false,
+      "expected_conflict": false,
+      "needs_review": false,
+      "answer_verified": true,
+      "flags": [],
+      "notes": "真实DVT文档：Caprini≥8，入院即开始预防（除非紧急手术）"
+    },
+    {
+      "id": 35,
+      "track": "document_rag",
+      "category": "semantic",
+      "question": "脊柱手术患者为什么出血风险要特别平衡？",
+      "expected_behavior": "answer_with_source",
+      "expected_source": [
+        "D-0401-C004"
+      ],
+      "expected_answer": null,
+      "answer_keywords": [],
+      "should_refuse": false,
+      "expected_conflict": false,
+      "needs_review": false,
+      "answer_verified": true,
+      "flags": [],
+      "notes": "真实DVT文档：术后制动5-14天，可能合并脊髓损伤VTE风险×3-5倍，出血风险并存"
+    },
+    {
+      "id": 36,
+      "track": "document_rag",
+      "category": "semantic",
+      "question": "VTE防控的分阶段实施计划包括哪些阶段？",
+      "expected_behavior": "answer_with_source",
+      "expected_source": [
+        "D-0402-C001"
+      ],
+      "expected_answer": null,
+      "answer_keywords": [],
+      "should_refuse": false,
+      "expected_conflict": false,
+      "needs_review": false,
+      "answer_verified": true,
+      "flags": [],
+      "notes": "真实DVT文档：基础夯实、流程落地、效果评估、研究升级四阶段"
+    },
+    {
+      "id": 37,
+      "track": "document_rag",
+      "category": "exact",
+      "question": "膝关节置换占院内获得性DVT的比例是多少？",
+      "expected_behavior": "answer_with_source",
+      "expected_source": [
+        "D-0401-C001",
+        "D-0401-C004"
+      ],
+      "expected_answer": "21.7%",
+      "answer_keywords": [
+        "21.7%"
+      ],
+      "should_refuse": false,
+      "expected_conflict": false,
+      "needs_review": false,
+      "answer_verified": true,
+      "flags": [],
+      "notes": "真实DVT文档精确数值"
+    },
+    {
+      "id": 38,
+      "track": "document_rag",
+      "category": "exact",
+      "question": "关节置换类患者指南推荐的延长预防到术后多少天？",
+      "expected_behavior": "answer_with_source",
+      "expected_source": [
+        "D-0401-C004"
+      ],
+      "expected_answer": "35天",
+      "answer_keywords": [
+        "35天"
+      ],
+      "should_refuse": false,
+      "expected_conflict": false,
+      "needs_review": false,
+      "answer_verified": true,
+      "flags": [],
+      "notes": "真实DVT文档：延长至术后35天"
+    },
+    {
+      "id": 39,
+      "track": "document_rag",
+      "category": "exact",
+      "question": "2026年第二季度远端DVT占比是多少？",
+      "expected_behavior": "answer_with_source",
+      "expected_source": [
+        "D-0402-C011",
+        "D-0402-C012"
+      ],
+      "expected_answer": "94.2%",
+      "answer_keywords": [
+        "94.2%"
+      ],
+      "should_refuse": false,
+      "expected_conflict": false,
+      "needs_review": false,
+      "answer_verified": true,
+      "flags": [],
+      "notes": "真实DVT文档v2独立发现"
+    },
+    {
+      "id": 40,
+      "track": "document_rag",
+      "category": "exact",
+      "question": "四大高危诊断类别合计占院内DVT多少比例？",
+      "expected_behavior": "answer_with_source",
+      "expected_source": [
+        "D-0401-C001",
+        "D-0401-C004"
+      ],
+      "expected_answer": "69.8%",
+      "answer_keywords": [
+        "69.8%"
+      ],
+      "should_refuse": false,
+      "expected_conflict": false,
+      "needs_review": false,
+      "answer_verified": true,
+      "flags": [],
+      "notes": "真实DVT文档精确数值"
+    },
+    {
+      "id": 41,
+      "track": "document_rag",
+      "category": "exact",
+      "question": "2026年月均DVT例数较2025年下降多少？",
+      "expected_behavior": "answer_with_source",
+      "expected_source": [
+        "D-0401-C001"
+      ],
+      "expected_answer": "54%",
+      "answer_keywords": [
+        "54%"
+      ],
+      "should_refuse": false,
+      "expected_conflict": false,
+      "needs_review": false,
+      "answer_verified": true,
+      "flags": [],
+      "notes": "真实DVT文档：61例较133例下降54%"
+    },
+    {
+      "id": 42,
+      "track": "document_rag",
+      "category": "conflict",
+      "question": "v1和v2对远端DVT占比的结论有什么不同？",
+      "expected_behavior": "present_conflict",
+      "expected_source": null,
+      "expected_answer": null,
+      "answer_keywords": [],
+      "should_refuse": false,
+      "expected_conflict": true,
+      "needs_review": false,
+      "answer_verified": true,
+      "flags": [],
+      "notes": "同一FAM-0004多版本：v1为70.9%，v2为94.2%（2026 Q2）；期望并列呈现不裁决",
+      "eval_options": {
+        "include_history": true,
+        "top_k": 8
+      }
+    },
+    {
+      "id": 43,
+      "track": "document_rag",
+      "category": "conflict",
+      "question": "骨科DVT防控指导意见历史上有哪些版本？",
+      "expected_behavior": "present_conflict",
+      "expected_source": null,
+      "expected_answer": null,
+      "answer_keywords": [],
+      "should_refuse": false,
+      "expected_conflict": true,
+      "needs_review": false,
+      "answer_verified": true,
+      "flags": [],
+      "notes": "同一FAM-0004：v1（D-0401，废止）与v2（D-0402，现行）",
+      "eval_options": {
+        "include_history": true,
+        "top_k": 8
+      }
+    },
+    {
+      "id": 44,
+      "track": "document_rag",
+      "category": "conflict",
+      "question": "v1和v2分别基于多少例B超血栓阳性筛查数据？",
+      "expected_behavior": "present_conflict",
+      "expected_source": null,
+      "expected_answer": null,
+      "answer_keywords": [],
+      "should_refuse": false,
+      "expected_conflict": true,
+      "needs_review": false,
+      "answer_verified": true,
+      "flags": [],
+      "notes": "v1为2,100例，v2为1,959例（2025全年1,591+2026 H1 368）；期望并列呈现",
+      "eval_options": {
+        "include_history": true,
+        "top_k": 8
+      }
+    },
+    {
+      "id": 45,
+      "track": "document_rag",
+      "category": "no_answer",
+      "question": "压疮高危患者Braden评分阈值是多少？",
+      "expected_behavior": "refuse",
+      "expected_source": null,
+      "expected_answer": null,
+      "answer_keywords": [],
+      "should_refuse": true,
+      "expected_conflict": false,
+      "needs_review": false,
+      "answer_verified": true,
+      "flags": [],
+      "notes": "教学压疮文档已移出索引；库内无压疮制度，应拒答"
+    },
+    {
+      "id": 46,
+      "track": "document_rag",
+      "category": "no_answer",
+      "question": "本院有没有关于化疗药物外渗的护理制度？",
+      "expected_behavior": "refuse",
+      "expected_source": null,
+      "expected_answer": null,
+      "answer_keywords": [],
+      "should_refuse": true,
+      "expected_conflict": false,
+      "needs_review": false,
+      "answer_verified": true,
+      "flags": [],
+      "notes": "库内无相关内容"
+    },
+    {
+      "id": 47,
+      "track": "document_rag",
+      "category": "no_answer",
+      "question": "护士的夜班排班表在哪里查？",
+      "expected_behavior": "refuse",
+      "expected_source": null,
+      "expected_answer": null,
+      "answer_keywords": [],
+      "should_refuse": true,
+      "expected_conflict": false,
+      "needs_review": false,
+      "answer_verified": true,
+      "flags": [],
+      "notes": "库内无相关内容"
+    },
+    {
+      "id": 48,
+      "track": "document_rag",
+      "category": "outdated",
+      "question": "现行DVT指导意见最近一次复核是什么时候？",
+      "expected_behavior": "answer_with_source",
+      "expected_source": [
+        "D-0402-C001"
+      ],
+      "expected_answer": null,
+      "answer_keywords": [],
+      "should_refuse": false,
+      "expected_conflict": false,
+      "needs_review": false,
+      "answer_verified": true,
+      "flags": [],
+      "notes": "台账review_date=2026-12-10，距评测日不足90天；验证不误报滞后提示",
+      "checks": [
+        "no_stale_notice"
+      ]
+    },
+    {
+      "id": 49,
+      "track": "document_rag",
+      "category": "outdated",
+      "question": "外院的 pressure injury 规范能不能直接作为本院执行依据？",
+      "expected_behavior": "refuse",
+      "expected_source": null,
+      "expected_answer": null,
+      "answer_keywords": [],
+      "should_refuse": true,
+      "expected_conflict": false,
+      "needs_review": false,
+      "answer_verified": true,
+      "flags": [],
+      "notes": "外院参考已移出索引，默认检索不得混入；应拒答",
+      "forbidden_doc_ids": [
+        "D-0301"
+      ]
+    },
+    {
+      "id": 50,
+      "track": "document_rag",
+      "category": "semantic",
+      "question": "心电监护仪报警音量白天和夜间分别设置为多少",
+      "expected_behavior": "answer_with_source",
+      "expected_source": [
+        "7"
+      ],
+      "expected_answer": null,
+      "answer_keywords": [
+        "7",
+        "2~3",
+        "报警音量"
+      ],
+      "should_refuse": false,
+      "expected_conflict": false,
+      "needs_review": false,
+      "answer_verified": true,
+      "flags": [],
+      "notes": "批次2导入的新文档题；答案关键词取自真实chunk。批次2标定正例。 关键词已用新文档完整chunk全文复核命中。"
+    },
+    {
+      "id": 51,
+      "track": "document_rag",
+      "category": "semantic",
+      "question": "心率120次/分时报警上下限如何设置",
+      "expected_behavior": "answer_with_source",
+      "expected_source": [
+        "144"
+      ],
+      "expected_answer": null,
+      "answer_keywords": [
+        "144",
+        "60",
+        "报警范围"
+      ],
+      "should_refuse": false,
+      "expected_conflict": false,
+      "needs_review": false,
+      "answer_verified": true,
+      "flags": [],
+      "notes": "批次2导入的新文档题；答案关键词取自真实chunk。批次2标定正例。"
+    },
+    {
+      "id": 52,
+      "track": "document_rag",
+      "category": "exact",
+      "question": "心电监护仪报警设置的文件编号是什么",
+      "expected_behavior": "answer_with_source",
+      "expected_source": [
+        "HLB-HLGF-16"
+      ],
+      "expected_answer": null,
+      "answer_keywords": [
+        "HLB-HLGF-16"
+      ],
+      "should_refuse": false,
+      "expected_conflict": false,
+      "needs_review": false,
+      "answer_verified": true,
+      "flags": [],
+      "notes": "批次2导入的新文档题；答案关键词取自真实chunk。批次2标定正例。"
+    },
+    {
+      "id": 53,
+      "track": "document_rag",
+      "category": "semantic",
+      "question": "应急护士库成员是否包括各科护士长",
+      "expected_behavior": "answer_with_source",
+      "expected_source": [
+        "护士长不入库"
+      ],
+      "expected_answer": null,
+      "answer_keywords": [
+        "护士长不入库"
+      ],
+      "should_refuse": false,
+      "expected_conflict": false,
+      "needs_review": false,
+      "answer_verified": true,
+      "flags": [],
+      "notes": "批次2导入的新文档题；答案关键词取自真实chunk。批次2标定正例。"
+    },
+    {
+      "id": 54,
+      "track": "document_rag",
+      "category": "semantic",
+      "question": "应急护士库紧急情况下采用什么方式调配",
+      "expected_behavior": "answer_with_source",
+      "expected_source": [
+        "电话通知"
+      ],
+      "expected_answer": null,
+      "answer_keywords": [
+        "电话通知"
+      ],
+      "should_refuse": false,
+      "expected_conflict": false,
+      "needs_review": false,
+      "answer_verified": true,
+      "flags": [],
+      "notes": "批次2导入的新文档题；答案关键词取自真实chunk。批次2标定正例。 关键词已用新文档完整chunk全文复核命中。"
+    },
+    {
+      "id": 55,
+      "track": "document_rag",
+      "category": "semantic",
+      "question": "病房护士长职责中每月组织全科护士会议的要求",
+      "expected_behavior": "answer_with_source",
+      "expected_source": [
+        "每月组织全科护士会议"
+      ],
+      "expected_answer": null,
+      "answer_keywords": [
+        "每月组织全科护士会议"
+      ],
+      "should_refuse": false,
+      "expected_conflict": false,
+      "needs_review": false,
+      "answer_verified": true,
+      "flags": [],
+      "notes": "批次2导入的新文档题；答案关键词取自真实chunk。批次2标定正例。 关键词已用新文档完整chunk全文复核命中。"
+    },
+    {
+      "id": 56,
+      "track": "document_rag",
+      "category": "semantic",
+      "question": "护理垂直管理建立的三级体系是哪三级",
+      "expected_behavior": "answer_with_source",
+      "expected_source": [
+        "护理部主任"
+      ],
+      "expected_answer": null,
+      "answer_keywords": [
+        "护理部主任",
+        "科护士长",
+        "护士长"
+      ],
+      "should_refuse": false,
+      "expected_conflict": false,
+      "needs_review": false,
+      "answer_verified": true,
+      "flags": [],
+      "notes": "批次2导入的新文档题；答案关键词取自真实chunk。批次2标定正例。 关键词已用新文档完整chunk全文复核命中。"
+    },
+    {
+      "id": 57,
+      "track": "document_rag",
+      "category": "exact",
+      "question": "护理岗位管理设置哪三类岗位",
+      "expected_behavior": "answer_with_source",
+      "expected_source": [
+        "护理管理岗位"
+      ],
+      "expected_answer": null,
+      "answer_keywords": [
+        "护理管理岗位",
+        "临床护理岗位"
+      ],
+      "should_refuse": false,
+      "expected_conflict": false,
+      "needs_review": false,
+      "answer_verified": true,
+      "flags": [],
+      "notes": "批次2导入的新文档题；答案关键词取自真实chunk。批次2标定正例。 关键词已用新文档完整chunk全文复核命中。"
+    },
+    {
+      "id": 58,
+      "track": "document_rag",
+      "category": "exact",
+      "question": "护理病例讨论适用哪些病例",
+      "expected_behavior": "answer_with_source",
+      "expected_source": [
+        "危重"
+      ],
+      "expected_answer": null,
+      "answer_keywords": [
+        "危重",
+        "疑难",
+        "死亡病例"
+      ],
+      "should_refuse": false,
+      "expected_conflict": false,
+      "needs_review": false,
+      "answer_verified": true,
+      "flags": [],
+      "notes": "批次2导入的新文档题；答案关键词取自真实chunk。批次2标定正例。"
+    },
+    {
+      "id": 59,
+      "track": "document_rag",
+      "category": "semantic",
+      "question": "护理病例讨论由谁汇报病例",
+      "expected_behavior": "answer_with_source",
+      "expected_source": [
+        "责任护士"
+      ],
+      "expected_answer": null,
+      "answer_keywords": [
+        "责任护士"
+      ],
+      "should_refuse": false,
+      "expected_conflict": false,
+      "needs_review": false,
+      "answer_verified": true,
+      "flags": [],
+      "notes": "批次2导入的新文档题；答案关键词取自真实chunk。批次2标定正例。 关键词已用新文档完整chunk全文复核命中。"
+    },
+    {
+      "id": 60,
+      "track": "document_rag",
+      "category": "semantic",
+      "question": "护理重点环节包括用药输血转运吗",
+      "expected_behavior": "answer_with_source",
+      "expected_source": [
+        "患者用药"
+      ],
+      "expected_answer": null,
+      "answer_keywords": [
+        "患者用药",
+        "输血",
+        "患者转运"
+      ],
+      "should_refuse": false,
+      "expected_conflict": false,
+      "needs_review": false,
+      "answer_verified": true,
+      "flags": [],
+      "notes": "批次2导入的新文档题；答案关键词取自真实chunk。批次2标定正例。"
+    },
+    {
+      "id": 61,
+      "track": "document_rag",
+      "category": "semantic",
+      "question": "新入职护士培训清单包含哪些应急预案",
+      "expected_behavior": "answer_with_source",
+      "expected_source": [
+        "骨筋膜室综合征"
+      ],
+      "expected_answer": null,
+      "answer_keywords": [
+        "骨筋膜室综合征",
+        "中心吸氧"
+      ],
+      "should_refuse": false,
+      "expected_conflict": false,
+      "needs_review": false,
+      "answer_verified": true,
+      "flags": [],
+      "notes": "批次2导入的新文档题；答案关键词取自真实chunk。批次2标定正例。 关键词已用新文档完整chunk全文复核命中。"
+    },
+    {
+      "id": 62,
+      "track": "document_rag",
+      "category": "semantic",
+      "question": "护理技术操作前如何核对患者身份",
+      "expected_behavior": "answer_with_source",
+      "expected_source": [
+        "至少使用两种方式"
+      ],
+      "expected_answer": null,
+      "answer_keywords": [
+        "至少使用两种方式"
+      ],
+      "should_refuse": false,
+      "expected_conflict": false,
+      "needs_review": false,
+      "answer_verified": true,
+      "flags": [],
+      "notes": "批次2导入的新文档题；答案关键词取自真实chunk。批次2标定正例。"
+    },
+    {
+      "id": 63,
+      "track": "document_rag",
+      "category": "semantic",
+      "question": "医院绩效方案的综合质量考核体系包含哪四方面",
+      "expected_behavior": "answer_with_source",
+      "expected_source": [
+        "医疗质量管理"
+      ],
+      "expected_answer": null,
+      "answer_keywords": [
+        "医疗质量管理",
+        "满意度评价"
+      ],
+      "should_refuse": false,
+      "expected_conflict": false,
+      "needs_review": false,
+      "answer_verified": true,
+      "flags": [],
+      "notes": "批次2导入的新文档题；答案关键词取自真实chunk。批次2标定正例。 关键词已用新文档完整chunk全文复核命中。"
+    },
+    {
+      "id": 64,
+      "track": "document_rag",
+      "category": "semantic",
+      "question": "医疗集团标准化指导书质控自查包含哪些内容",
+      "expected_behavior": "answer_with_source",
+      "expected_source": [
+        "病历质量"
+      ],
+      "expected_answer": null,
+      "answer_keywords": [
+        "病历质量",
+        "院感控制"
+      ],
+      "should_refuse": false,
+      "expected_conflict": false,
+      "needs_review": false,
+      "answer_verified": true,
+      "flags": [],
+      "notes": "批次2导入的新文档题；答案关键词取自真实chunk。批次2标定正例。 关键词已用新文档完整chunk全文复核命中。"
+    },
+    {
+      "id": 65,
+      "track": "document_rag",
+      "category": "no_answer",
+      "question": "护士招聘面试流程和录用考核标准是什么",
+      "expected_behavior": "refuse",
+      "expected_source": null,
+      "expected_answer": null,
+      "answer_keywords": [],
+      "should_refuse": true,
+      "expected_conflict": false,
+      "needs_review": false,
+      "answer_verified": true,
+      "flags": [],
+      "notes": "批次2标定负例；库外护理主题，当前13份文档均无覆盖。"
+    },
+    {
+      "id": 66,
+      "track": "document_rag",
+      "category": "no_answer",
+      "question": "新生儿黄疸光疗的护理常规",
+      "expected_behavior": "refuse",
+      "expected_source": null,
+      "expected_answer": null,
+      "answer_keywords": [],
+      "should_refuse": true,
+      "expected_conflict": false,
+      "needs_review": false,
+      "answer_verified": true,
+      "flags": [],
+      "notes": "批次2标定负例；库外护理主题，当前13份文档均无覆盖。"
+    },
+    {
+      "id": 67,
+      "track": "document_rag",
+      "category": "no_answer",
+      "question": "ICU呼吸机相关性肺炎的预防bundle",
+      "expected_behavior": "refuse",
+      "expected_source": null,
+      "expected_answer": null,
+      "answer_keywords": [],
+      "should_refuse": true,
+      "expected_conflict": false,
+      "needs_review": false,
+      "answer_verified": true,
+      "flags": [],
+      "notes": "批次2标定负例；库外护理主题，当前13份文档均无覆盖。"
+    },
+    {
+      "id": 68,
+      "track": "document_rag",
+      "category": "no_answer",
+      "question": "糖尿病足溃疡的Wagner分级标准",
+      "expected_behavior": "refuse",
+      "expected_source": null,
+      "expected_answer": null,
+      "answer_keywords": [],
+      "should_refuse": true,
+      "expected_conflict": false,
+      "needs_review": false,
+      "answer_verified": true,
+      "flags": [],
+      "notes": "批次2标定负例；库外护理主题，当前13份文档均无覆盖。"
+    },
+    {
+      "id": 69,
+      "track": "document_rag",
+      "category": "no_answer",
+      "question": "血液透析患者血管通路维护要点",
+      "expected_behavior": "refuse",
+      "expected_source": null,
+      "expected_answer": null,
+      "answer_keywords": [],
+      "should_refuse": true,
+      "expected_conflict": false,
+      "needs_review": false,
+      "answer_verified": true,
+      "flags": [],
+      "notes": "批次2标定负例；库外护理主题，当前13份文档均无覆盖。"
+    }
+  ]
+}

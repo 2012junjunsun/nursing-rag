@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>护理部制度资料查询</title>
+<style>
+  :root {
+    --bg: #f6f7f9;
+    --card: #ffffff;
+    --text: #1f2328;
+    --muted: #626c78;
+    --line: #dde2e8;
+    --accent: #1f5fa8;
+    --accent-soft: #eaf1fa;
+    --warn: #9a5b00;
+    --warn-soft: #fff5e2;
+    --danger: #a32828;
+    --danger-soft: #fdecec;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 14px/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI",
+          "Microsoft YaHei", "PingFang SC", sans-serif;
+  }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 24px 20px 48px; }
+  header { margin-bottom: 18px; }
+  h1 { font-size: 20px; font-weight: 600; margin: 0 0 4px; }
+  h2 { font-size: 15px; font-weight: 600; margin: 0; }
+  .sub { color: var(--muted); margin: 0 0 8px; font-size: 13px; }
+  .meta { color: var(--muted); font-size: 12px; font-family: ui-monospace, Consolas, monospace; }
+  /* 登录区：与制度查询区分开，强调「只有查病人数据才需要登录」 */
+  .login-card { border-left: 3px solid var(--accent); }
+  .login-card .row input[type="password"],
+  .login-card .row input[type="text"] {
+    border: 1px solid var(--line); border-radius: 7px; padding: 9px 11px;
+    font: inherit; color: var(--text); background: var(--card); min-width: 160px;
+  }
+  .identity { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .badge { display: inline-block; padding: 3px 9px; border-radius: 12px; font-size: 12px;
+           background: var(--accent-soft); color: var(--accent); }
+  .badge.restricted { background: var(--warn-soft); color: var(--warn); }
+  .data-locked { color: var(--muted); font-size: 13px; padding: 10px 0; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 16px 18px;
+    margin-bottom: 14px;
+  }
+  label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 5px; }
+  textarea, input[type="number"], select {
+    width: 100%;
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    padding: 9px 11px;
+    font: inherit;
+    color: var(--text);
+    background: var(--card);
+  }
+  textarea:focus, input:focus, select:focus { outline: 2px solid var(--accent-soft); border-color: var(--accent); }
+  .row { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; margin-top: 12px; }
+  .row > div { min-width: 130px; }
+  .chk { display: flex; align-items: center; gap: 6px; margin: 0 0 9px; color: var(--text); font-size: 13px; }
+  .chk input { width: auto; margin: 0; }
+  .role-readonly { padding: 9px 11px; border: 1px dashed var(--line); border-radius: 7px; background: var(--bg); color: var(--text); font-size: 13px; }
+  button {
+    border: 1px solid var(--accent);
+    background: var(--accent);
+    color: #fff;
+    border-radius: 7px;
+    padding: 9px 18px;
+    font: inherit;
+    cursor: pointer;
+  }
+  button:disabled { background: var(--line); border-color: var(--line); color: var(--muted); cursor: not-allowed; }
+  button.ghost { background: var(--card); color: var(--accent); }
+  .status { margin-top: 10px; font-size: 13px; min-height: 20px; color: var(--muted); }
+  .status.error { color: var(--danger); }
+  .hidden { display: none !important; }
+  .refused { border-color: #e6c98a; background: var(--warn-soft); }
+  .refused h2 { color: var(--warn); margin-bottom: 8px; }
+  .refused p { margin: 0; color: var(--text); }
+  /* 重试耗尽专属：比普通拒答更醒目，附决策按钮 */
+  .decision-box { border-color: var(--danger); background: var(--danger-soft); }
+  .decision-box h2 { color: var(--danger); }
+  .decision-meta { margin: 8px 0; font-size: 13px; color: var(--muted); }
+  .decision-actions { display: flex; gap: 10px; margin-top: 14px; }
+  .decision-actions button.ghost { background: var(--card); color: var(--text); border-color: var(--line); }
+  .source-btn { padding: 3px 10px; font-size: 12px; }
+  .source-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; align-items: center; }
+  .source-result { margin-top: 8px; font-size: 13px; color: var(--text); }
+  .card-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  .export-row { display: flex; gap: 12px; align-items: center; }
+  .export-row .chk { margin: 0; color: var(--text); font-size: 13px; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 860px) { .cols { grid-template-columns: 1fr; } }
+  .pane-title { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+  #answer-edit { min-height: 340px; resize: vertical; font-family: ui-monospace, Consolas, monospace; font-size: 13px; }
+  .preview {
+    min-height: 340px;
+    max-height: 620px;
+    overflow: auto;
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    padding: 12px 16px;
+    background: #fcfcfd;
+  }
+  .preview h2 { font-size: 15px; margin: 14px 0 8px; }
+  .preview h2:first-child { margin-top: 0; }
+  .preview p { margin: 6px 0; }
+  .preview ul { margin: 6px 0; padding-left: 22px; }
+  .preview li { margin: 3px 0; }
+  .preview li.sub { list-style: none; margin-left: -12px; color: var(--muted); font-size: 13px; }
+  .preview code { background: var(--accent-soft); border-radius: 4px; padding: 1px 5px; font-size: 12px; }
+  .preview hr { border: 0; border-top: 1px solid var(--line); margin: 14px 0; }
+  details summary { cursor: pointer; font-size: 13px; color: var(--accent); }
+  .quality-grid { display: flex; gap: 18px; flex-wrap: wrap; margin: 12px 0 6px; font-size: 13px; }
+  .quality-grid b { font-weight: 600; }
+  .rejected { background: var(--danger-soft); border-radius: 7px; padding: 10px 12px; font-size: 13px; color: var(--danger); }
+  .sources { font-family: ui-monospace, Consolas, monospace; font-size: 12px; color: var(--muted); word-break: break-all; }
+  footer { color: var(--muted); font-size: 12px; text-align: center; margin-top: 22px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>护理部制度资料查询</h1>
+    <p class="sub">精确查院内制度资料 · 带出处的总结文档 · 首期一问一答</p>
+    <div class="meta" id="meta">版本信息加载中…</div>
+  </header>
+
+  <!-- 登录区：制度问答免登录；这里登录只用于「查病人数据出表格」 -->
+  <section class="card login-card" id="login-card">
+    <h2>身份登录（仅「病人数据查询」需要）</h2>
+    <p class="sub" style="margin-top:6px">下面的制度问答无需登录。只有查询病人数据、生成表格时才需要身份识别。</p>
+    <div id="login-form">
+      <div class="row">
+        <div><label for="login-user">用户名</label><input id="login-user" type="text" autocomplete="username" placeholder="如 director"></div>
+        <div><label for="login-pass">密码</label><input id="login-pass" type="password" autocomplete="current-password"></div>
+        <button id="login-btn">登录</button>
+      </div>
+      <div class="status" id="login-status"></div>
+    </div>
+    <div id="identity-box" class="identity hidden">
+      <span>当前登录：<b id="identity-user"></b></span>
+      <span class="badge" id="identity-role"></span>
+      <span class="badge" id="identity-data-perm"></span>
+      <button id="logout-btn" class="ghost">登出</button>
+    </div>
+  </section>
+
+  <!-- 病人数据查询区：阶段 2/3 完成前只显示锁定状态 -->
+  <section class="card" id="data-card">
+    <h2>病人数据查询与表格生成</h2>
+    <div class="data-locked" id="data-locked">功能待患者数据导入后启用。当前仅验证登录与权限门禁。</div>
+    <div id="data-body" class="hidden">
+      <div class="status" id="data-status"></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <label for="query">查询问题</label>
+    <textarea id="query" rows="2" placeholder="例如：高危患者的 Braden 评分阈值和复评频次"></textarea>
+    <div class="row">
+      <div>
+        <label>当前角色（服务端固定，不可修改）</label>
+        <div class="role-readonly" id="current-role">加载中…</div>
+      </div>
+      <div>
+        <label for="topk">返回条数</label>
+        <input id="topk" type="number" min="1" max="20" value="5">
+      </div>
+      <label class="chk"><input type="checkbox" id="history"> 含废止版本</label>
+      <label class="chk"><input type="checkbox" id="external"> 含外院参考</label>
+      <button id="ask">查询</button>
+    </div>
+    <div class="status" id="status"></div>
+  </section>
+
+  <section class="card refused hidden" id="refused-box">
+    <h2>资料库中未找到相关规定</h2>
+    <p id="refused-text"></p>
+  </section>
+
+  <!-- 重试耗尽专属区：云端调用 3 次仍失败，询问用户下一步 -->
+  <section class="card refused decision-box hidden" id="decision-box">
+    <h2>模型调用失败，请决定下一步</h2>
+    <p id="decision-text"></p>
+    <p class="decision-meta" id="decision-meta"></p>
+    <div class="decision-actions">
+      <button id="decision-retry">再试一次</button>
+      <button id="decision-rephrase" class="ghost">换个问法</button>
+    </div>
+  </section>
+
+  <section class="card hidden" id="answer-card">
+    <div class="card-head">
+      <h2>答案（导出前请人工确认）</h2>
+      <div class="export-row">
+        <label class="chk"><input type="checkbox" id="confirm-check"> 我已核对答案与出处</label>
+        <button id="export" disabled>导出 Word 到 output/</button>
+      </div>
+    </div>
+    <div class="cols">
+      <div class="pane">
+        <div class="pane-title">可编辑文本（Markdown）— 步骤 14 导出以此内容为准</div>
+        <textarea id="answer-edit" spellcheck="false"></textarea>
+      </div>
+      <div class="pane">
+        <div class="pane-title">预览（随编辑实时更新）</div>
+        <div class="preview" id="answer-view"></div>
+      </div>
+    </div>
+  </section>
+
+  <details class="card hidden" id="quality">
+    <summary>质量信息（忠实度 / 剔除论断 / 出处）— 不混入正文</summary>
+    <div id="quality-body"></div>
+  </details>
+
+  <footer>本内容为制度资料检索结果，非医嘱，需结合临床判断</footer>
+</div>
+
+<script>
+"use strict";
+
+/* ---------- 安全：任何来自模型 / 后端的文本都先转义，再拼 HTML ---------- */
+/* 这样即使答案里出现 <script> 也只会显示成普通文字，不会被执行。 */
+function escapeHtml(text) {
+  return String(text)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+/* 行内标记：反引号代码、双星号粗体。输入已经是转义后的文本。 */
+function inlineMarkdown(text) {
+  return text
+    .replace(/`([^`]+)`/g, "<code>$1</code>")
+    .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+}
+
+/* 极简 Markdown 渲染器：只支持本项目答案固定会用到的结构。
+   好处是零外部依赖、离线可用；答案结构由后端程序固定生成，完全可控。
+   支持：## 标题、- 列表、缩进子项、--- 分割线、行内代码、粗体、普通段落。 */
+function renderMarkdown(markdown) {
+  var lines = escapeHtml(markdown || "").split(/\r?\n/);
+  var html = [];
+  var inList = false;
+  function closeList() {
+    if (inList) { html.push("</ul>"); inList = false; }
+  }
+  for (var i = 0; i < lines.length; i++) {
+    var line = lines[i];
+    var trimmed = line.trim();
+    if (trimmed === "") { closeList(); continue; }
+    if (trimmed === "---") { closeList(); html.push("<hr>"); continue; }
+    if (/^##\s+/.test(trimmed)) {
+      closeList();
+      html.push("<h2>" + inlineMarkdown(trimmed.replace(/^##\s+/, "")) + "</h2>");
+      continue;
+    }
+    if (/^-\s+/.test(line)) {
+      if (!inList) { html.push("<ul>"); inList = true; }
+      html.push("<li>" + inlineMarkdown(line.replace(/^-\s+/, "")) + "</li>");
+      continue;
+    }
+    if (/^\s+-\s+/.test(line)) {
+      if (!inList) { html.push("<ul>"); inList = true; }
+      html.push("<li class=\"sub\">" + inlineMarkdown(line.replace(/^\s+-\s+/, "")) + "</li>");
+      continue;
+    }
+    closeList();
+    html.push("<p>" + inlineMarkdown(line) + "</p>");
+  }
+  closeList();
+  return html.join("\n");
+}
+
+/* ---------- DOM 快捷方式 ---------- */
+function byId(id) { return document.getElementById(id); }
+function show(id) { byId(id).classList.remove("hidden"); }
+function hide(id) { byId(id).classList.add("hidden"); }
+function setStatus(text, isError) {
+  var el = byId("status");
+  el.textContent = text || "";
+  el.className = isError ? "status error" : "status";
+}
+
+/* ---------- 登录：令牌只存会话存储，关闭标签页即失效 ---------- */
+/* 刻意不用浏览器的长期存储：那会让令牌长久留在磁盘上，他人打开浏览器即可复用。 */
+var TOKEN_KEY = "nursing_rag_token";
+
+function currentToken() {
+  try { return sessionStorage.getItem(TOKEN_KEY) || ""; }
+  catch (e) { return ""; }
+}
+
+function authHeaders() {
+  var t = currentToken();
+  return t ? { "Authorization": "Bearer " + t } : {};
+}
+
+function showIdentity(me) {
+  byId("identity-user").textContent = me.username || "";
+  byId("identity-role").textContent = "角色：" + (me.role || "未知");
+  var perm = byId("identity-data-perm");
+  perm.textContent = me.can_read_data ? "可查病人数据" : "不可查病人数据";
+  perm.className = me.can_read_data ? "badge" : "badge restricted";
+  hide("login-form");
+  show("identity-box");
+  // 有权限时显示数据区探针结果，无权限时保持锁定提示
+  if (me.can_read_data) {
+    byId("data-locked").textContent = "身份已验证，数据查询功能待患者数据导入后启用。";
+  } else {
+    byId("data-locked").textContent = "当前角色无权查询病人数据。";
+  }
+}
+
+function showLoginForm(msg, isError) {
+  show("login-form");
+  hide("identity-box");
+  var el = byId("login-status");
+  el.textContent = msg || "";
+  el.className = isError ? "status error" : "status";
+}
+
+async function login() {
+  var u = byId("login-user").value.trim();
+  var p = byId("login-pass").value;
+  if (!u || !p) {
+    showLoginForm("请填写用户名和密码。", true);
+    return;
+  }
+  byId("login-btn").disabled = true;
+  try {
+    var response = await fetch("/api/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ username: u, password: p })
+    });
+    var data = await response.json();
+    if (!response.ok) {
+      showLoginForm("登录失败：" + (data.detail || "请检查用户名密码"), true);
+      return;
+    }
+    sessionStorage.setItem(TOKEN_KEY, data.token);
+    byId("login-pass").value = "";
+    showIdentity({ username: u, role: data.role, can_read_data: data.can_read_data });
+  } catch (error) {
+    showLoginForm("登录请求失败：" + error.message, true);
+  } finally {
+    byId("login-btn").disabled = false;
+  }
+}
+
+function logout() {
+  try { sessionStorage.removeItem(TOKEN_KEY); } catch (e) {}
+  showLoginForm("已登出。制度问答不受影响。", false);
+  byId("data-locked").textContent = "功能待患者数据导入后启用。当前仅验证登录与权限门禁。";
+}
+
+/* 刷新页面时用令牌恢复身份；令牌失效则静默回到登录框。 */
+async function restoreSession() {
+  if (!currentToken()) return;
+  try {
+    var response = await fetch("/api/me", { headers: authHeaders() });
+    var me = await response.json();
+    if (me.logged_in) showIdentity(me);
+    else {
+      try { sessionStorage.removeItem(TOKEN_KEY); } catch (e) {}
+    }
+  } catch (e) {
+    // 网络错误时不清除令牌，避免误登出；下次刷新再试
+  }
+}
+
+/* ---------- 启动时拉取 /api/meta，只显示版本与模型摘要 ---------- */
+async function loadMeta() {
+  try {
+    var response = await fetch("/api/meta");
+    if (!response.ok) throw new Error("HTTP " + response.status);
+    var meta = await response.json();
+    byId("meta").textContent =
+      "prompt " + meta.prompt_version + " · answer " + meta.answer_version +
+      " · rerank " + meta.rerank_version + " · 模型 " + meta.llm_model +
+      " · 运行模式 " + meta.llm_mode;
+    byId("current-role").textContent = meta.current_role + "（" +
+      (meta.role_source === "env" ? "来自 .env" : "来自 config 默认值") + "）";
+  } catch (error) {
+    byId("meta").textContent = "版本信息获取失败：" + error.message;
+    byId("current-role").textContent = "获取失败";
+  }
+}
+
+/* ---------- 质量信息折叠区：忠实度、剔除原因、出处 ---------- */
+function renderQuality(result) {
+  var claims = result.claims || [];
+  var rejected = result.rejected_claims || [];
+  var sources = claims.map(function (item) { return item.source_id; });
+  var uniqueSources = sources.filter(function (item, index) {
+    return sources.indexOf(item) === index;
+  });
+  var parts = [];
+  parts.push("<div class=\"quality-grid\">");
+  parts.push("<span>忠实度：<b>" + escapeHtml(String(result.faithfulness)) + "</b></span>");
+  parts.push("<span>保留论断：<b>" + claims.length + "</b></span>");
+  parts.push("<span>剔除论断：<b>" + rejected.length + "</b></span>");
+  parts.push("<span>调用次数：<b>" + escapeHtml(String(result.audit.attempts)) + "</b></span>");
+  parts.push("</div>");
+  parts.push("<div class=\"sources\">出处：" + escapeHtml(uniqueSources.join("、") || "无") + "</div>");
+
+  /* chunk id（如 D-0406-C002）只取文档编号部分传给后端，不传路径 */
+  var docIds = uniqueSources.map(function (sid) {
+    var m = String(sid).match(/^(D-\d{4})-C\d+$/);
+    return m ? m[1] : null;
+  }).filter(function (v, i, arr) { return v && arr.indexOf(v) === i; });
+  if (docIds.length > 0) {
+    var buttons = docIds.map(function (docId) {
+      return "<button type=\"button\" class=\"ghost source-btn\" data-doc=\"" +
+        escapeHtml(docId) + "\">查看源文件 " + escapeHtml(docId) + "</button>";
+    }).join("");
+    parts.push("<div class=\"source-actions\">" + buttons + "</div>");
+    parts.push("<div class=\"source-result\" id=\"source-result\"></div>");
+  }
+
+  if (rejected.length > 0) {
+    var reasons = rejected.map(function (item) {
+      return "<li>" + escapeHtml(String(item.reason)) + "</li>";
+    }).join("");
+    parts.push("<div class=\"rejected\"><b>未通过引用核验（已剔除）</b><ul>" + reasons + "</ul></div>");
+  }
+  byId("quality-body").innerHTML = parts.join("");
+
+  /* 事件委托：按钮是动态生成的，绑在容器上更稳妥 */
+  byId("quality-body").querySelectorAll(".source-btn").forEach(function (btn) {
+    btn.addEventListener("click", function () { copySource(btn.getAttribute("data-doc")); });
+  });
+}
+
+/* ---------- 导出：前端勾选 + 后端 confirmed 二次校验 ---------- */
+/* 答案内容一旦变化，确认立即失效，必须重新核对（轻量 HITL 的关键）。 */
+function resetConfirmation() {
+  byId("confirm-check").checked = false;
+  byId("export").disabled = true;
+}
+
+async function exportWord() {
+  if (!byId("confirm-check").checked) {
+    setStatus("请先勾选「我已核对答案与出处」。", true);
+    return;
+  }
+  var markdown = byId("answer-edit").value;
+  if (!markdown.trim()) { setStatus("答案内容为空，无法导出。", true); return; }
+
+  setStatus("正在生成 Word…", false);
+  byId("export").disabled = true;
+  try {
+    var response = await fetch("/api/export", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        markdown: markdown,
+        confirmed: true,
+        query: byId("query").value.trim()
+      })
+    });
+    var result = await response.json();
+    if (!response.ok) {
+      throw new Error("HTTP " + response.status + "：" + (result.detail || "导出失败"));
+    }
+    setStatus("已导出：" + result.path + "（" + result.bytes +
+      " 字节，省略 " + result.stripped_lines +
+      " 行引用）。请到项目 output/ 目录取用。", false);
+  } catch (error) {
+    setStatus("导出失败：" + error.message, true);
+  } finally {
+    byId("export").disabled = !byId("confirm-check").checked;
+  }
+}
+
+/* ---------- 查看源文件：只传 doc_id，副本落到 output/source_copies/ ---------- */
+async function copySource(docId) {
+  if (!/^D-\d{4}$/.test(docId)) { setStatus("文档编号格式非法。", true); return; }
+  var box = byId("source-result");
+  if (box) { box.textContent = "正在复制源文件副本…"; }
+  try {
+    var response = await fetch("/api/source", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ doc_id: docId })
+    });
+    var result = await response.json();
+    if (!response.ok) {
+      throw new Error("HTTP " + response.status + "：" + (result.detail || "复制失败"));
+    }
+    if (box) {
+      box.textContent = "已复制：" + result.title + " → " + result.path +
+        "（" + result.bytes + " 字节）。请到项目目录取用，源文件路径未对外暴露。";
+    }
+    setStatus("源文件副本已生成：" + result.path, false);
+  } catch (error) {
+    if (box) { box.textContent = "复制失败：" + error.message; }
+    setStatus("源文件复制失败：" + error.message, true);
+  }
+}
+
+/* ---------- 提交查询：一问一答，不保存会话历史 ---------- */
+async function ask() {
+  var query = byId("query").value.trim();
+  if (!query) { setStatus("请先输入查询问题。", true); return; }
+
+  var payload = {
+    query: query,
+    include_history: byId("history").checked,
+    include_external: byId("external").checked
+  };
+  var topK = parseInt(byId("topk").value, 10);
+  if (!isNaN(topK)) { payload.top_k = topK; }
+
+  hide("refused-box");
+  hide("decision-box");
+  hide("answer-card");
+  hide("quality");
+  resetConfirmation();
+  setStatus("正在检索与生成…", false);
+  byId("ask").disabled = true;
+
+  try {
+    var response = await fetch("/api/ask", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    });
+    var result = await response.json();
+    if (!response.ok) {
+      throw new Error("HTTP " + response.status + "：" +
+        (result.detail || "请求失败"));
+    }
+
+    // 重试耗尽是独立场景：调用 3 次仍失败，需用户决策，不是"检索无证据"。
+    // 必须先判 retry_exhausted，否则会被通用 refused 分支吞掉。
+    if (result.retry_exhausted && result.decision) {
+      var d = result.decision;
+      byId("decision-text").textContent =
+        d.hint + "；已连续调用 " + d.attempts + " 次仍未成功。";
+      byId("decision-meta").textContent = d.question || "";
+      show("decision-box");
+      setStatus("模型调用失败，请选择再试一次或换个问法。", false);
+      return;
+    }
+
+    if (result.refused) {
+      byId("refused-text").textContent =
+        (result.answer_markdown || "") + "（原因：" + (result.reason || "无") + "）";
+      show("refused-box");
+      setStatus("已拒答，未生成答案。", false);
+      return;
+    }
+
+    var markdown = result.answer_markdown || "";
+    byId("answer-edit").value = markdown;
+    byId("answer-view").innerHTML = renderMarkdown(markdown);
+    show("answer-card");
+    renderQuality(result);
+    show("quality");
+    setStatus("完成。请核对答案与出处，导出前可直接在左侧文本框修改。", false);
+  } catch (error) {
+    setStatus("请求失败：" + error.message, true);
+  } finally {
+    byId("ask").disabled = false;
+  }
+}
+
+/* ---------- 事件绑定：编辑框改动时实时刷新预览 ---------- */
+byId("ask").addEventListener("click", ask);
+// 重试耗尽的两个决策按钮
+byId("decision-retry").addEventListener("click", function () {
+  // 直接重发同一个问题，重新获得一次"最多 3 次"的调用机会
+  ask();
+});
+byId("decision-rephrase").addEventListener("click", function () {
+  // 聚焦输入框并全选原问题，用户直接输入即可替换，减少重复打字
+  var box = byId("query");
+  hide("decision-box");
+  box.focus();
+  box.select();
+  setStatus("请修改问题措辞后重新查询。", false);
+});
+byId("answer-edit").addEventListener("input", function () {
+  byId("answer-view").innerHTML = renderMarkdown(byId("answer-edit").value);
+  resetConfirmation();
+});
+byId("confirm-check").addEventListener("change", function () {
+  byId("export").disabled = !this.checked;
+});
+byId("export").addEventListener("click", exportWord);
+byId("query").addEventListener("keydown", function (event) {
+  if (event.ctrlKey && event.key === "Enter") { ask(); }
+});
+// 登录相关事件
+byId("login-btn").addEventListener("click", login);
+byId("logout-btn").addEventListener("click", logout);
+byId("login-pass").addEventListener("keydown", function (event) {
+  if (event.key === "Enter") { login(); }
+});
+loadMeta();
+restoreSession();
+</script>
+</body>
+</html>

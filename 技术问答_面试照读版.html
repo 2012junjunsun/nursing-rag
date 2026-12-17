@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>护理部 RAG 项目 · 技术问答（面试照读版）</title>
+<style>
+  :root{
+    --bg:#f4f6f9; --card:#fff; --line:#dfe3e9;
+    --ink:#1e2632; --sub:#5b6572; --faint:#8b95a3;
+    --ok:#059669; --part:#d97706; --no:#dc2626;
+    --soft-ok:#ecfdf5; --soft-part:#fff8ec; --soft-no:#fef2f2;
+    --soft-blue:#eff5ff; --blue:#2563eb; --purple:#7c3aed;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{
+    font-family:system-ui,"Microsoft YaHei","PingFang SC",sans-serif;
+    background:var(--bg); color:var(--ink);
+    line-height:1.75; font-size:14px; padding:24px 16px 48px;
+  }
+  .wrap{max-width:980px; margin:0 auto;}
+
+  header{text-align:center; margin-bottom:18px;}
+  header h1{font-size:24px; font-weight:700; letter-spacing:.5px;}
+  header p{color:var(--sub); font-size:13px; margin-top:6px;}
+  .tags{margin-top:10px;}
+  .tag{display:inline-block; margin:0 3px; padding:3px 10px; border-radius:20px;
+    font-size:11px; font-weight:600;}
+  .tag.ok{background:var(--soft-ok); color:var(--ok);}
+  .tag.part{background:var(--soft-part); color:var(--part);}
+  .tag.no{background:var(--soft-no); color:var(--no);}
+
+  .howto{
+    background:var(--soft-blue); border:1px solid #cfe0ff; border-radius:10px;
+    padding:12px 16px; margin-bottom:18px; font-size:12.5px; color:#1e3a8a;
+  }
+  .howto b{color:var(--blue);}
+
+  /* 速览表 */
+  .overview{background:var(--card); border:1px solid var(--line); border-radius:10px;
+    overflow:hidden; margin-bottom:22px;}
+  .overview h2{font-size:14px; padding:10px 14px; background:#fafbfc;
+    border-bottom:1px solid var(--line);}
+  table{width:100%; border-collapse:collapse; font-size:12.5px;}
+  th,td{padding:7px 12px; text-align:left; border-bottom:1px solid #eef0f3;}
+  th{background:#fafbfc; color:var(--sub); font-weight:600; font-size:11.5px;}
+  tr:last-child td{border-bottom:none;}
+  td:first-child{width:36px; color:var(--faint); font-weight:700;}
+  td:nth-child(2){width:150px; font-weight:600;}
+  .st{font-weight:600; white-space:nowrap;}
+  .st.ok{color:var(--ok);} .st.part{color:var(--part);} .st.no{color:var(--no);}
+
+  /* 问答卡片 */
+  .qa{
+    background:var(--card); border:1px solid var(--line); border-radius:11px;
+    padding:16px 18px; margin-bottom:14px; break-inside:avoid;
+  }
+  .qa h2{font-size:16px; font-weight:700; display:flex; align-items:center;
+    justify-content:space-between; gap:10px; margin-bottom:12px;
+    padding-bottom:9px; border-bottom:2px solid var(--line);}
+  .qa h2 .num{display:inline-flex; align-items:center; justify-content:center;
+    width:26px; height:26px; border-radius:7px; color:#fff; font-size:13px;
+    margin-right:8px; flex:none;}
+  .qa.ok h2 .num{background:var(--ok);}
+  .qa.part h2 .num{background:var(--part);}
+  .qa.no h2 .num{background:var(--no);}
+  .qa h2 .ttl{flex:1;}
+  .qa h2 .badge{font-size:11px; font-weight:600; padding:3px 10px;
+    border-radius:20px; white-space:nowrap;}
+  .qa.ok h2 .badge{background:var(--soft-ok); color:var(--ok);}
+  .qa.part h2 .badge{background:var(--soft-part); color:var(--part);}
+  .qa.no h2 .badge{background:var(--soft-no); color:var(--no);}
+
+  .lab{
+    display:inline-block; font-size:11px; font-weight:700; letter-spacing:.5px;
+    padding:2px 8px; border-radius:4px; margin:10px 0 6px;
+  }
+  .lab.say{background:var(--soft-blue); color:var(--blue);}
+  .lab.evi{background:#f1f5f9; color:var(--sub);}
+  .lab.kn{background:var(--soft-part); color:#a16207;}
+  .lab.next{background:var(--soft-no); color:var(--no);}
+
+  .say-box{
+    background:#f8fafc; border-left:4px solid var(--blue);
+    border-radius:0 8px 8px 0; padding:11px 15px;
+    font-size:14px; line-height:1.9; color:#1e293b;
+  }
+  .say-box b{color:var(--blue); background:rgba(37,99,235,.08); padding:0 3px; border-radius:2px;}
+  .say-box .pause{color:var(--faint); font-size:11px;}
+
+  .evi-box{font-size:12.5px; color:var(--sub);}
+  .evi-box ul{margin:4px 0 0 18px;}
+  .evi-box li{margin:3px 0;}
+  code{background:#eef1f5; padding:1px 4px; border-radius:3px;
+    font-size:11.5px; font-family:ui-monospace,Consolas,monospace; color:#334155;}
+
+  .kn-box{font-size:13px; color:var(--ink); background:var(--soft-part);
+    border-radius:8px; padding:10px 14px;}
+  .kn-box b{color:#a16207;}
+
+  .next-box{font-size:12.5px; color:var(--sub); background:var(--soft-no);
+    border-radius:8px; padding:10px 14px;}
+  .next-box b{color:var(--no);}
+
+  .guide{
+    background:linear-gradient(90deg,#1e3a8a,#3730a3); color:#fff;
+    border-radius:11px; padding:17px 20px; margin:22px 0 14px;
+  }
+  .guide h2{font-size:16px; margin-bottom:10px;}
+  .guide p{font-size:13.5px; line-height:1.85;}
+  .guide b{background:rgba(255,255,255,.18); padding:0 4px; border-radius:3px;}
+  .guide ol{margin:8px 0 0 20px; font-size:13px;}
+  .guide li{margin:5px 0;}
+
+  .warn{
+    background:var(--soft-no); border:1px solid #fecaca; border-radius:9px;
+    padding:12px 16px; margin-top:18px; font-size:12.5px; color:#7f1d1d;
+  }
+  .warn b{color:var(--no);}
+
+  footer{text-align:center; color:var(--faint); font-size:11px; margin-top:24px;}
+
+  @media print{
+    body{background:#fff; padding:0; font-size:11.5px;}
+    .wrap{max-width:100%;}
+    .qa,.guide,.howto,.overview{box-shadow:none;}
+    .guide{background:#e8ecf5!important; color:#1e3a8a!important;
+      -webkit-print-color-adjust:exact; print-color-adjust:exact;}
+    .guide b{background:#d0dafc!important;}
+    .lab,.st,.badge,.tag,.qa h2 .num{-webkit-print-color-adjust:exact; print-color-adjust:exact;}
+    .say-box,.kn-box,.next-box,.howto,.warn{-webkit-print-color-adjust:exact; print-color-adjust:exact;}
+    footer{display:none;}
+    @page{margin:14mm;}
+  }
+  @media(max-width:700px){
+    .qa h2{flex-wrap:wrap;}
+    .overview{overflow-x:auto;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <h1>护理部 RAG 项目 · 技术问答</h1>
+    <p>面试照读版 · 每题含「可直接念出口的话术 + 代码依据 + 知识点展开」</p>
+    <div class="tags">
+      <span class="tag ok">已实现 6 项</span>
+      <span class="tag part">部分实现 1 项</span>
+      <span class="tag no">未实现 2 项（另有 1 项部分缺失）</span>
+    </div>
+  </header>
+
+  <div class="howto">
+    <b>使用方法：</b>先读「十问速览」建立全局印象；每题的<span style="color:var(--blue);font-weight:700;">蓝色框</span>是可以直接照念的答案（约 20–40 秒），灰框是代码依据（被追问时拿出来佐证），黄框是知识点展开（听不懂时用自己的话补一句），红框是"还没做、若继续做我会怎么做"。<b>不要背技术名词，要背话术的逻辑顺序：先给结论 → 再说怎么做 → 最后讲为什么。</b>
+  </div>
+
+  <div class="overview">
+    <h2>十问速览（先记住这张表）</h2>
+    <table>
+      <tr><th>#</th><th>问题</th><th>结论</th><th>一句话</th></tr>
+      <tr><td>1</td><td>区分调用人</td><td class="st ok">已实现</td><td>登录认证已落地，角色由服务端账号签发；制度问答仍免登录</td></tr>
+      <tr><td>2</td><td>召回空/错</td><td class="st ok">已实现</td><td>空→多层拒答；错→Rerank 二次拒答＋引用校验</td></tr>
+      <tr><td>3</td><td>Prompt 怎么调</td><td class="st ok">已实现</td><td>模板外置，改文案不动代码</td></tr>
+      <tr><td>4</td><td>向量库选择</td><td class="st ok">已实现</td><td>FAISS IndexFlatIP ＋ 本地 bge-small-zh</td></tr>
+      <tr><td>5</td><td>TOP-K 思路</td><td class="st ok">已实现</td><td>召回 10 → 重排 → 截 5</td></tr>
+      <tr><td>6</td><td>容错设计</td><td class="st ok">已实现</td><td>分层 fail-closed＋重试 3 次＋显式报错</td></tr>
+      <tr><td>7</td><td>调用量显示</td><td class="st part">部分</td><td>有调用次数，无 token / 费用</td></tr>
+      <tr><td>8</td><td>流式输出</td><td class="st no">未实现</td><td>stream: False，一次性返回</td></tr>
+      <tr><td>9</td><td>暂停续接</td><td class="st no">未实现</td><td>无会话状态，一问一答</td></tr>
+      <tr><td>10</td><td>查重</td><td class="st ok">已实现</td><td>文本指纹去重，非语义查重</td></tr>
+    </table>
+  </div>
+
+  <!-- 1 -->
+  <div class="qa ok">
+    <h2><span><span class="num">1</span><span class="ttl">如何区分调用人是谁？</span></span><span class="badge">已实现（阶段 1）</span></h2>
+
+    <span class="lab say">照读话术</span>
+    <div class="say-box">
+      分两层讲。<span class="pause">（停顿）</span>第一层是<b>制度问答</b>，仍然免登录、角色服务端全局固定：13 份制度对四种角色都可见，不涉及敏感数据，没必要登录。第二层是<b>病人数据查询</b>，我已经补上了登录认证，能区分到具体人——四个预置账号，登录后签发 <b>HMAC 签名令牌</b>，有效期 8 小时，令牌只存在会话存储里，关标签页就失效。<span class="pause">（停顿）</span>关键在于<b>角色由服务端账号文件签发，前端无法自选</b>，改一行前端代码提权是行不通的；数据权限只给主任和干事，护士长、临床护士访问数据探针直接 403。要说明的边界是：认证和门禁是地基，真正的病人数据查询与出表格还在阶段 2–4，等脱敏患者 Excel 到位再接。
+    </div>
+
+    <span class="lab evi">代码依据</span>
+    <div class="evi-box">
+      <ul>
+        <li><code>src/api/auth.py</code>：<code>authenticate()</code> 校验密码、<code>issue_token()</code> 签发、<code>verify_token()</code> 验签、<code>can_read_data()</code> 判数据权限；<code>DATA_READ_ROLES</code> 白名单仅含「护理部主任 / 护理部干事」。</li>
+        <li>密码用<b>加盐哈希迭代 21 万次</b>存 <code>config/accounts.json</code>（不存明文）；<code>hmac.compare_digest</code> 做<b>常量时间比较</b>防时序攻击；令牌负载含 <code>sub / role / iat / exp</code>，密钥取 <code>.env</code> 的 <code>AUTH_SECRET</code>。</li>
+        <li><code>scripts/init_accounts.py</code> 生成 <code>director / secretary / headnurse / nurse</code> 四账号，密码只在终端显示一次；账号文件与 <code>AUTH_SECRET</code> 均被 gitignore 排除。</li>
+        <li><code>server.py</code> 新增 <code>/api/login</code>、<code>/api/me</code>、<code>/api/data/status</code>；<code>AskRequest</code> <b>无 role 字段</b>，制度链路仍用 <code>app.state.current_role</code>。</li>
+        <li>前端令牌只存 <code>sessionStorage</code>（非 localStorage）；账号文件损坏、密钥缺失、令牌非法一律<b>失败不降级</b>。</li>
+      </ul>
+    </div>
+
+    <span class="lab kn">知识点展开</span>
+    <div class="kn-box">
+      <b>服务端信任边界</b>是权限控制的基本原则：任何决定权限的参数都不能由客户端提供，因为客户端完全在攻击者控制之下。完整的认证链路是：登录 → 签发令牌 → 每个请求携带令牌 → 服务端解析出身份 → 映射角色 → 进入权限过滤。早期项目<b>只有最后一环</b>（<code>resolve_role()</code> 固定角色），身份识别层是缺的；步骤 22 把前四环补齐，<code>resolve_role()</code> 仍保留为制度问答的兜底。这里可以主动讲一个判断：<b>没有为了"看起来完整"就全站强制登录</b>，而是按数据敏感度分层——制度免登录、数据走令牌，既守住边界又不牺牲体验。
+    </div>
+
+    <span class="lab next">还没做的部分 / 若继续做</span>
+    <div class="next-box">
+      <b>阶段 2–4</b>：病人数据导入 → 条件查询出表格 → 把 <code>can_read_data()</code> 接到查询入口。当前 <code>/api/data/status</code> 的 <code>available=false</code> 如实标注了这一点，页面数据区显示锁定状态，不搭空架子。
+    </div>
+  </div>
+
+  <!-- 2 -->
+  <div class="qa ok">
+    <h2><span><span class="num">2</span><span class="ttl">召回为空怎么办？召回错了怎么办？</span></span><span class="badge">已实现</span></h2>
+
+    <span class="lab say">照读话术</span>
+    <div class="say-box">
+      这是项目反幻觉设计的核心，我把"空"和"错"分开处理。<span class="pause">（停顿）</span><b>先说空</b>：向量检索阶段如果最高相似度低于 0.35，直接拒答，连 BM25 都不跑，省算力；落在 0.35 到 0.59 的中间带，必须同时满足关键词命中数≥10 且最高分≥7.0 才放行，否则拒答；如果按版本、来源、权限过滤之后结果为空，也直接拒答。<span class="pause">（停顿）</span><b>再说错</b>：我不指望召回 100% 准确，而是靠两道后置防线——一是 Rerank 重排后最高分低于 −1.0 就二次拒答，二是生成层逐条校验每条论断的引文必须是证据原文的连续子串，校验不过就剔除，全部剔除就拒答。<b>核心思想是 fail-closed：宁可不答，也不编造。</b>
+    </div>
+
+    <span class="lab evi">代码依据</span>
+    <div class="evi-box">
+      <ul>
+        <li><code>src/retrieval/hybrid_search.py</code>：<code>&lt; 0.35</code> 走 <code>_refused()</code> 短路；中间带调用 <code>evaluate_refusal()</code>；<code>_filter()</code> 过滤后为空同样拒答。</li>
+        <li><code>config.yaml</code>：<code>high_similarity: 0.59</code> / <code>low_similarity: 0.35</code> / <code>bm25_min_score: 7.0</code> / <code>bm25_min_hits: 10</code>。</li>
+        <li><code>src/retrieval/rerank.py</code>：重排后最高 logit <code>&lt; -1.0</code> 触发二次拒答。</li>
+        <li><code>src/generation/answer_generator.py</code> 的 <code>validate_claims()</code>：校验 <code>quote</code> 是否为 chunk 原文连续子串、<code>source_id</code> 是否在本次证据集内。</li>
+      </ul>
+    </div>
+
+    <span class="lab kn">知识点展开</span>
+    <div class="kn-box">
+      <b>为什么设三分区而不是单一阈值？</b>因为实测中合法查询的最高相似度落在 0.598–0.767，库外查询落在 0.257–0.583，两者在 0.58 附近有重叠——单一阈值无论怎么设，都会误伤正例或漏放负例。三分区把"高置信直接放行"和"低置信直接拒答"的中间地带单独拿出来，用关键词证据做二次判断。<b>为什么 7.0/10 而不是 3.0/4？</b>因为真实的 DVT 语料重标定时发现，3.0/4 太松，"护士""培训""流程"这类通用词就能让库外问题绕过判据；改成 7.0/10 后前置负例拒答率从 35% 提到 85%，同时 20 道正例全部保留，没有误伤。
+    </div>
+  </div>
+
+  <!-- 3 -->
+  <div class="qa ok">
+    <h2><span><span class="num">3</span><span class="ttl">Prompt 怎么调？</span></span><span class="badge">已实现</span></h2>
+
+    <span class="lab say">照读话术</span>
+    <div class="say-box">
+      Prompt 是<b>模板与代码分离</b>的，改文案完全不用动 Python。模板放在 <code>config/prompts/answer_v1.txt</code>，配置文件里用 <code>prompt_file</code> 指过去。模板里有八条硬规则——只用给定片段、逐字引用、冲突并列呈现等等——加上四个占位符，分别注入输出契约、证据上下文、用户问题和补充说明。每次调用都会记录 <code>prompt_version</code> 到审计日志，所以调 Prompt 也能追溯版本。<span class="pause">（停顿）</span>还有一个细节：模板渲染用的是字符串替换而不是 <code>format()</code>，因为输出契约本身是 JSON、满是花括号，用 <code>format()</code> 会被误当成模板语法报错。
+    </div>
+
+    <span class="lab evi">代码依据</span>
+    <div class="evi-box">
+      <ul>
+        <li><code>config/prompts/answer_v1.txt</code>：8 条硬规则 ＋ 4 个占位符 <code>{{OUTPUT_SCHEMA}}</code> / <code>{{CONTEXT}}</code> / <code>{{QUERY}}</code> / <code>{{EXTRA_NOTES}}</code>。</li>
+        <li><code>config.yaml</code>：<code>generation.prompt_version: "0.1.0"</code>、<code>prompt_file</code>、<code>max_context_chars: 6000</code>。</li>
+        <li><code>src/generation/prompt_builder.py</code>：用 <code>str.replace</code> 渲染；超预算时<b>整条丢弃不截断半句</b>。</li>
+      </ul>
+    </div>
+
+    <span class="lab kn">知识点展开</span>
+    <div class="kn-box">
+      <b>为什么超限要整条丢弃而不是截断？</b>因为引文一旦被切断，就成了"不是证据原文的连续子串"，校验层会把它判成幻觉并剔除——等于白白浪费了半条上下文，还可能让本来能回答的问题变成拒答。所以宁可少给一条完整证据，也不给半条残缺证据。<b>八条硬规则的本质</b>是把"不许编造"从模型自觉变成可执行的约束：模型只负责在给定片段里找答案并标注出处，找不到就按规定输出拒答结构。
+    </div>
+  </div>
+
+  <!-- 4 -->
+  <div class="qa ok">
+    <h2><span><span class="num">4</span><span class="ttl">向量库选的是什么？为什么选它？</span></span><span class="badge">已实现</span></h2>
+
+    <span class="lab say">照读话术</span>
+    <div class="say-box">
+      向量库用的是 FAISS 的 <code>IndexFlatIP</code>，也就是精确检索；向量由本地的 <code>bge-small-zh-v1.5</code> 生成，512 维；另外还有一路 BM25 索引用 <code>rank_bm25</code>，两者构成双索引。<span class="pause">（停顿）</span>选 FAISS 有三个原因：第一，我们只有 212 个 chunk，暴力精确检索完全够用，不需要近似最近邻带来的召回率损失；第二，向量先做 L2 归一化，归一化后内积就等于余弦相似度，实现简单且可控；第三，Embedding 放在本地，契合"患者数据不上云"的合规要求——用 fastembed 的 ONNX 后端，避免了 sentence-transformers 那种 GB 级 torch 依赖。
+    </div>
+
+    <span class="lab evi">代码依据</span>
+    <div class="evi-box">
+      <ul>
+        <li><code>src/retrieval/build_index.py</code> 的 <code>build_faiss()</code>：<code>faiss.IndexFlatIP</code>，建库前 L2 归一化。</li>
+        <li>Embedding：<code>BAAI/bge-small-zh-v1.5</code>，512 维，本地 fastembed / ONNX Runtime。</li>
+        <li>BM25：<code>rank_bm25.BM25Okapi</code>；两路索引共用同一组 <code>chunk_id</code>。</li>
+      </ul>
+    </div>
+
+    <span class="lab kn">知识点展开</span>
+    <div class="kn-box">
+      <b>IndexFlatIP 的 "Flat" 意味着暴力扫描，"IP" 是内积（Inner Product）。</b>它的复杂度是 O(N)，212 条数据只有几毫秒；如果将来上到百万级，才需要换成 HNSW 这类近似索引，用少量召回率换查询速度。<b>为什么向量和 BM25 要并存？</b>因为两者互补：向量擅长语义近似，比如"报警音量"能匹配"报警声大小"；BM25 擅长精确关键词，比如制度编号、专有术语。<b>查询侧加 <code>query_instruction</code> 前缀、文档侧不加</b>，这是 BGE 官方建议的非对称用法；而 BM25 两侧必须用同一个 <code>tokenize()</code>，否则词元对不上。
+    </div>
+  </div>
+
+  <!-- 5 -->
+  <div class="qa ok">
+    <h2><span><span class="num">5</span><span class="ttl">召回 TOP-K 的思路是什么？</span></span><span class="badge">已实现</span></h2>
+
+    <span class="lab say">照读话术</span>
+    <div class="say-box">
+      我用的是两段式召回：先从向量和 BM25 各召回，融合后取<b>前 10 条</b>，交给 Rerank 重新排序，最后<b>截前 5 条</b>送给大模型。<span class="pause">（停顿）</span>关键在于顺序——早期实现是先截 5 条再重排，那样重排模型只能在已经截出的 5 条里换顺序，够不到第 6 到第 10 名真正相关的片段。改成"召回 10、重排、截 5"之后，重排有机会把好答案提上来，实测 MRR 提升了 0.118。<span class="pause">（停顿）</span>融合用的是 RRF 倒数排名融合，只按名次算 <code>1/(60+rank)</code> 相加，避开了余弦相似度是 0 到 1、BM25 没有上界、量纲不可比的问题。
+    </div>
+
+    <span class="lab evi">代码依据</span>
+    <div class="evi-box">
+      <ul>
+        <li><code>config.yaml</code>：<code>top_k: 5</code> / <code>recall_k: 10</code> / <code>rerank_top_n: 10</code> / <code>rrf_k: 60</code>。</li>
+        <li><code>src/retrieval/pipeline.py</code> 的 <code>resolve_k()</code> 统一计算两段条数，API 与批量评测共用，保证口径一致。</li>
+        <li>Rerank 模型做成进程级全局单例缓存，避免每次请求重新加载 0.57GB 模型。</li>
+      </ul>
+    </div>
+
+    <span class="lab kn">知识点展开</span>
+    <div class="kn-box">
+      <b>MRR（Mean Reciprocal Rank，平均倒数排名）</b>是检索评测指标：正确答案排在第 1 位得 1 分，第 2 位得 1/2 分，第 3 位得 1/3 分，再取平均。它奖励"把好答案排到前面"，正好衡量 Rerank 的价值。<b>RRF 为什么用名次而不用分数？</b>因为不同检索器的分数分布完全不同，直接加权等于把两种不可比的数字硬加在一起；而名次是统一的尺度，第 1 名就是第 1 名，与分数绝对值无关。常数 60 是业界常用值，作用是平滑头部名次的差距——越大越弱化第 1 名的优势。
+    </div>
+  </div>
+
+  <!-- 6 -->
+  <div class="qa ok">
+    <h2><span><span class="num">6</span><span class="ttl">该项目如何设计容错？</span></span><span class="badge">已实现</span></h2>
+
+    <span class="lab say">照读话术</span>
+    <div class="say-box">
+      容错是<b>分层</b>的，核心原则是"显式报错，绝不静默降级"。<span class="pause">（停顿）</span>启动层有 <code>strict_startup</code>，缺索引、缺模板直接拒绝启动；密钥层遇到占位符立即抛异常，不静默发请求；网络层专门捕获 <code>TimeoutError</code> 转成可重试异常；调用层单次提问最多 3 次，失败按六类归因，耗尽后返回决策字段让前端问用户"再试一次还是换个问法"；数据层出口校验命中禁送模式就抛错，不降级成告警；结果层空结果、结构异常一律显式抛错；生成层引文校验不过就剔除，全剔除就拒答。<b>贯穿所有层的一句话是 fail-closed：任何环节不确定，就停下来，而不是猜一个答案继续走。</b>
+    </div>
+
+    <span class="lab evi">代码依据</span>
+    <div class="evi-box">
+      <ul>
+        <li><code>src/generation/llm_client.py</code>：显式捕获 <code>HTTPError</code> / <code>URLError</code> / <code>TimeoutError</code>。</li>
+        <li><code>src/generation/answer_generator.py</code>：<code>max_retries: 2</code>（首次＋2 次重试）；六类失败归因：超时 / 限流 / 无权限 / 接口错误 / 连接失败 / 格式错误。</li>
+        <li><code>config.yaml</code>：<code>request_timeout_seconds: 120</code>；<code>src/web/index.html</code> 的"再试一次 / 换个问法"按钮。</li>
+      </ul>
+    </div>
+
+    <span class="lab kn">知识点展开</span>
+    <div class="kn-box">
+      <b>这里有个我真实踩过的 bug，面试很值得讲：</b><code>TimeoutError</code> 并不是 <code>URLError</code> 的子类，原先只捕获后两者，读超时会直接穿透重试逻辑——结果重试机制对超时场景完全失效，第一次超时就中断了。修复方式是显式增加 <code>TimeoutError</code> 的捕获并转成 <code>RuntimeError</code>，让重试能接住。<b>为什么强调"显式报错优于静默降级"？</b>在医疗场景里，静默降级意味着系统可能用一个不可靠的结果冒充正常答案，而用户完全不知情——这比直接报错危险得多。
+    </div>
+  </div>
+
+  <!-- 7 -->
+  <div class="qa part">
+    <h2><span><span class="num">7</span><span class="ttl">大模型调用量是否有显示？</span></span><span class="badge">部分实现</span></h2>
+
+    <span class="lab say">照读话术</span>
+    <div class="say-box">
+      有，但<b>显示的是调用次数，不是 token 消耗或费用</b>。前端质量面板会展示本次问答实际调用了几次模型，也就是 <code>attempts</code> 字段；审计日志里每次调用都会追加记录调用次数、每次失败的类别、用的模型、耗时、论断数和忠实度。<span class="pause">（停顿）</span>审计日志有个硬约束：只写元数据，绝不写问题原文、Prompt 全文、证据正文或密钥——这样既能观测成本，又不会引入新的数据泄露面。<span class="pause">（停顿）</span>目前还没有做 token 用量统计和实时费用估算，如果继续做，我会从 API 返回的 usage 字段里取 token 数，按模型单价在审计日志里累计费用。
+    </div>
+
+    <span class="lab evi">代码依据</span>
+    <div class="evi-box">
+      <ul>
+        <li><code>src/web/index.html</code> 质量面板：<code>result.audit.attempts</code> 显示调用次数。</li>
+        <li><code>output/llm_audit.jsonl</code>：追加式记录 <code>attempts</code> / <code>attempt_failures</code> / <code>model</code> / <code>elapsed_ms</code> / claims 数 / 忠实度 / <code>stub</code> 标记。</li>
+      </ul>
+    </div>
+
+    <span class="lab kn">知识点展开</span>
+    <div class="kn-box">
+      <b>可观测性（Observability）</b>通常分三层：日志（发生了什么）、指标（量化统计）、追踪（一次请求跨了哪些环节）。当前实现覆盖了日志和部分指标。<b>桩客户端在审计里标 <code>stub=true</code></b> 是个重要设计——513 项测试零联网零费用，靠注入假模型完成验收，如果桩调用不留标记，就会污染真实调用的成本统计和效果评估。
+    </div>
+  </div>
+
+  <!-- 8 -->
+  <div class="qa no">
+    <h2><span><span class="num">8</span><span class="ttl">是否实现流式输出？</span></span><span class="badge">未实现</span></h2>
+
+    <span class="lab say">照读话术</span>
+    <div class="say-box">
+      目前<b>没有</b>实现。请求体里 <code>stream: False</code>，前端用普通 <code>fetch</code> 一次性拿完整结果，没有 SSE，也没有 <code>ReadableStream</code>。<span class="pause">（停顿）</span>这是一个<b>有意的取舍</b>：答案要等模型返回后，先做 JSON 解析、再逐条校验引文、最后重排正文才能交付；如果边生成边逐字展示，用户看到的是尚未校验的草稿，和我们"不许编造"的红线冲突。<span class="pause">（停顿）</span>如果将来要做，我会改成 SSE 推送，但必须先定义清楚：流式输出的是"草稿"还是"校验后的内容"——若要边校验边推送，就得设计成按论断分块推送，每条校验通过后才放开那一块。
+    </div>
+
+    <span class="lab evi">代码依据</span>
+    <div class="evi-box">
+      <ul>
+        <li><code>src/generation/llm_client.py</code>：请求体 <code>"stream": False</code>。</li>
+        <li><code>src/web/index.html</code>：<code>fetch</code> + <code>await response.json()</code>，无 <code>EventSource</code> / <code>ReadableStream</code> / <code>AbortController</code>。</li>
+      </ul>
+    </div>
+
+    <span class="lab kn">知识点展开</span>
+    <div class="kn-box">
+      <b>SSE（Server-Sent Events）</b>是服务端单向推送文本的 HTTP 机制，实现流式输出比 WebSocket 简单，是 LLM 应用的主流选择。<b>流式与校验的矛盾</b>是 RAG 工程的经典难题：流式追求"首字延迟低"，校验追求"内容完整才可信"。目前业界的折中方案是"先流式显示检索到的证据编号，答案正文等校验通过后再一次性呈现"——面试时说出这个折中，说明你真的思考过而不是只会说"我加了 SSE"。
+    </div>
+  </div>
+
+  <!-- 9 -->
+  <div class="qa no">
+    <h2><span><span class="num">9</span><span class="ttl">暂停能否续上？</span></span><span class="badge">未实现</span></h2>
+
+    <span class="lab say">照读话术</span>
+    <div class="say-box">
+      <b>不能</b>，目前是无状态的一问一答。请求体里没有 <code>session_id</code> 或 <code>thread_id</code>，每次提问独立，关掉页面上下文就没了。<span class="pause">（停顿）</span>这是首期刻意的选择：医疗场景要求每次问答都能独立审计和复现，引入会话状态会让"这次回答到底依据了什么"变得难以追溯。<span class="pause">（停顿）</span>如果要支持续接，我会引入会话 ID 加多轮历史状态——类似 LangGraph 里 <code>thread_id</code> 配 checkpointer 持久化，把检索证据和人工确认状态一起存进 State，这样中断后可以按会话恢复。
+    </div>
+
+    <span class="lab evi">代码依据</span>
+    <div class="evi-box">
+      <ul>
+        <li><code>src/api/server.py</code> 的 <code>AskRequest</code>：字段仅 <code>query / top_k / include_history / include_external</code>，并明确注释"不提供会话记忆（按首期范围）"。</li>
+        <li>无任何 <code>session_id</code> / <code>thread_id</code> / checkpointer 实现。</li>
+      </ul>
+    </div>
+
+    <span class="lab kn">知识点展开</span>
+    <div class="kn-box">
+      <b>无状态设计的代价与收益</b>：收益是每次请求可独立复现、易于并行和缓存、不需要处理过期会话；代价是无法做多轮追问（"那第二年呢？"这种依赖上下文的问题 Current 系统回答不了）。<b>LangGraph 的对应概念</b>是：<code>thread_id</code> 作为会话隔离键，checkpointer 把每轮结束后的 State 持久化；恢复时按同一 <code>thread_id</code> 读回。面试时把这两句话讲出来，即使没实战也能证明你理解机制。
+    </div>
+
+    <span class="lab next">如果继续做</span>
+    <div class="next-box">
+      优先级建议放在流式输出之后。先做会话 ID 与历史 State 的持久化，再考虑追问时的<b>证据复用</b>（追问不必重新检索全部文档，只需在上一轮证据集内追问）——后者才是真正有技术含量的部分。
+    </div>
+  </div>
+
+  <!-- 10 -->
+  <div class="qa ok">
+    <h2><span><span class="num">10</span><span class="ttl">是否有查重功能？</span></span><span class="badge">已实现</span></h2>
+
+    <span class="lab say">照读话术</span>
+    <div class="say-box">
+      有，但要说清楚是<b>文本指纹去重，不是语义查重</b>。实现方式是：对每个片段的文本去掉所有空白字符后算 MD5 指纹，指纹相同的只保留一条，并且优先保留"现行版本、本院制度"的那一条，由配置开关控制。<span class="pause">（停顿）</span>这能去掉仅排版空白不同的重复片段，避免同质文档挤占有限的 top_k 名额。但它<b>识别不出措辞不同、语义相同的两篇文档</b>——那需要语义相似度去重，当前没有做。如果要做，我会用片段向量的余弦相似度设阈值，在召回后聚成簇，每簇只留代表片段。
+    </div>
+
+    <span class="lab evi">代码依据</span>
+    <div class="evi-box">
+      <ul>
+        <li><code>src/retrieval/hybrid_search.py</code> 的 <code>_dedupe()</code>：<code>re.sub(r"\s+", "", text)</code> 去空白后算 MD5。</li>
+        <li>冲突时优先保留"现行 + 本院"版本。</li>
+        <li><code>config.yaml</code>：<code>dedupe_by_text: true</code>。</li>
+      </ul>
+    </div>
+
+    <span class="lab kn">知识点展开</span>
+    <div class="kn-box">
+      <b>为什么要去掉所有空白再算指纹？</b>因为同一个制度的不同 Word 版本，经常只在换行、缩进、空格上有差异，直接算哈希会当成完全不同的文本；去掉空白后它们的指纹就一致了。<b>文本指纹 vs 语义查重</b>：前者是确定性计算，快、零成本、结果可复现，但只能抓"字面相同"；后者依赖 Embedding，能抓"意思相同但说法不同"，代价是引入相似度阈值和误合并风险——在医疗制度场景，误合并两个措辞相近但规定不同的版本，后果比重复更严重，所以当前保守处理是合理的。
+    </div>
+  </div>
+
+  <div class="howto">
+    <b>追加追问（十问之后的新任务）：</b>下面三题来自步骤 21「查看源文件」、步骤 22「登录认证」、
+    「白名单核对与资料清理」三轮后续工作。面试官问<b>"后来又做了什么"</b>时按这个顺序讲，
+    能体现项目是持续迭代的，而不是一次性 demo。
+  </div>
+
+  <div class="qa ok">
+    <h2><span><span class="num">A</span><span class="ttl">想看源文件，怎么保证不暴露路径？</span></span><span class="badge">已实现</span></h2>
+
+    <span class="lab say">照读话术</span>
+    <div class="say-box">
+      做法是<b>给副本，不给路径，也不做下载接口</b>。<span class="pause">（停顿）</span>前端点「查看源文件」时只传一个 <code>doc_id</code>，服务端把它复制到 <code>output/source_copies/</code>，只回一个相对路径提示让用户到目录里手动取。这里我做过一个判断：<b>真正的攻击面不是"用户看到路径"，而是"用户能不能指定复制任意文件"</b>——所以服务端只认 <code>doc_id</code>，请求里出现任何路径字段都不接受。<span class="pause">（停顿）</span>后面还有 7 层校验：编号格式、台账白名单、角色可见性、目录约束、格式白名单、副本名只由编号生成、审计只写元数据，任何一层失败一律 fail-closed。
+    </div>
+
+    <span class="lab evi">代码依据</span>
+    <div class="evi-box">
+      <ul>
+        <li><code>src/api/source_copy.py</code> 的 <code>copy_source()</code>；<code>server.py</code> 的 <code>/api/source</code>；前端 <code>copySource()</code> 只传 <code>doc_id</code>。</li>
+        <li>台账 <code>document_ledger.csv</code> 白名单；解析后路径用 <code>relative_to(docs_root)</code> 校验防 <code>../</code> 穿越；<b>格式白名单硬编码在代码</b>（仅 .docx/.pdf），故意不放进 config，防改配置放宽红线。</li>
+        <li>副本名只由 <code>doc_id</code> 生成，不用原始文件名（防二次路径注入）；<code>output/source_copy_audit.jsonl</code> 只记编号/角色/字节/SHA-256 前 12 位，<b>不写源路径与正文</b>。</li>
+      </ul>
+    </div>
+
+    <span class="lab kn">知识点展开</span>
+    <div class="kn-box">
+      <b>白名单必须是台账，不能是 <code>data/</code> 目录下所有文件</b>：含患者 HIS 截图的《医嘱查对流程》被隔离在 <code>data/patient/_quarantined_docx/</code>、不在台账 13 份现行文档内，白名单查询这一步就把它挡住了。这正是双通路红线在功能层面的落地——<b>先问"该不该给它"，再问"怎么给它"</b>。
+    </div>
+  </div>
+
+  <div class="qa ok">
+    <h2><span><span class="num">B</span><span class="ttl">登录令牌怎么防伪造、防提权？</span></span><span class="badge">已实现</span></h2>
+
+    <span class="lab say">照读话术</span>
+    <div class="say-box">
+      四层。<span class="pause">（停顿）</span>第一，密码<b>不存明文</b>，用加盐哈希迭代 21 万次，每个账号独立随机盐，账号文件泄露也得逐账号暴力破解。第二，登录签发 <b>HMAC-SHA256 签名令牌</b>，负载含身份、角色、签发与过期时间，密钥取 <code>.env</code> 的 <code>AUTH_SECRET</code> 且不进版本库——篡改负载任何一个字都会验签失败。第三，用 <code>hmac.compare_digest</code> 做<b>常量时间比较</b>，避免通过响应耗时推断哈希前缀。第四，<b>角色由服务端账号文件签发，前端无法自选</b>，令牌只存在 <code>sessionStorage</code>、8 小时过期，关标签页就失效。再加一条底线：<b>失败不降级</b>——账号文件损坏、密钥缺失、令牌非法一律抛错或判未登录，绝不静默放行。
+    </div>
+
+    <span class="lab evi">代码依据</span>
+    <div class="evi-box">
+      <ul>
+        <li><code>src/api/auth.py</code>：<code>authenticate()</code> / <code>issue_token()</code> / <code>verify_token()</code> / <code>can_read_data()</code>；<code>DATA_READ_ROLES</code> 只含主任与干事。</li>
+        <li><code>scripts/init_accounts.py</code> 生成 4 个预置账号，密码只在终端显示一次；<code>config/accounts.json</code> 与 <code>AUTH_SECRET</code> 均被 gitignore 排除。</li>
+        <li>纯标准库实现，<b>无新依赖</b>；<code>/api/data/status</code> 实测：主任 200、护士 403、错密码 401、无令牌 401。</li>
+      </ul>
+    </div>
+
+    <span class="lab kn">知识点展开</span>
+    <div class="kn-box">
+      这里体现的是<b>按数据敏感度分层</b>的判断，而不是"为了完整就全站强制登录"：13 份制度对四种角色都可见，制度问答保持免登录；只有病人数据才需要令牌门禁。另外注意<b>认证只负责"认出谁在调用"，本身不碰任何患者数据</b>，符合通路 A 的本地处理红线。
+    </div>
+  </div>
+
+  <div class="qa ok">
+    <h2><span><span class="num">C</span><span class="ttl">清理资料时怎么保证不误删、可回滚？</span></span><span class="badge">工程判断</span></h2>
+
+    <span class="lab say">照读话术</span>
+    <div class="say-box">
+      先澄清一个容易混的点：系统里"白名单"有<b>三处含义</b>——台账白名单、证据 <code>chunk_id</code> 白名单、外发禁送黑名单，不能混为一谈。核对结论是台账 13 份全是制度类、可见角色都是"全部"，而患者数据只有 1 份隔离文档。<span class="pause">（停顿）</span>另有 16 份当初因格式老、重复、低质被移出的文件，我<b>没有直接删除</b>：先只读扫描列出清单与体积（381.53 MB），再明确列出风险（其中两份是清洗版原件备份、两个视频占大头、git 无副本），请需求方确认范围，最后分两批、每批不超过 10 份，用系统回收站<b>可还原</b>地移入，每批后校验——台账 13 份、索引、服务健康检查全部未受影响。
+    </div>
+
+    <span class="lab evi">代码依据</span>
+    <div class="evi-box">
+      <ul>
+        <li>Windows 下用 <code>ctypes</code> 调 <code>SHFileOperationW</code> 带 <code>FOF_ALLOWUNDO</code> 标志移入回收站；<code>SHQueryRecycleBinW</code> 核实回收站 382.6 MB 与删除量吻合。</li>
+        <li>环境适配经验：PowerShell 的 <code>Add-Type</code> 在该环境被安全策略拦截，改走 ctypes + Win32 API 才做成。</li>
+      </ul>
+    </div>
+
+    <span class="lab kn">知识点展开</span>
+    <div class="kn-box">
+      <b>破坏性操作的通用原则</b>：先只读扫描 → 警告并列出受影响清单 → 取得明确确认 → 小批量执行并逐批验证 → 优先用可回滚的回收站而非 <code>rm</code>。这条经验比"会写删除脚本"更值得讲，尤其项目涉及真实患者资料。
+    </div>
+  </div>
+
+  <div class="guide">
+    <h2>收尾：面试官问"这几个没做的，你怎么看？"</h2>
+    <p>不要辩解，按<b>「诚实承认 → 说明为什么当初没做 → 给出如果继续做的路径」</b>三段式回答。这三项缺失正好对应三个技术方向：</p>
+    <ol>
+      <li><b>流式输出</b>——不是技术上做不到，而是与"校验后才交付"的反幻觉红线冲突；要做就做"<b>按论断分块推送</b>"，校验一条推一条。</li>
+      <li><b>暂停续接</b>——首期刻意无状态以保证可审计；要做就引入 <b>thread_id + checkpointer</b>，并优先解决追问时的证据复用。</li>
+      <li><b>token / 费用计量</b>——当前只有调用次数；要从 API 的 <code>usage</code> 字段取 token 数，按模型单价累计，并保持"只写元数据"的审计原则。</li>
+    </ol>
+    <p>另外要区分两类"没做"：<b>上面三项是技术能力缺失</b>；而病人数据查询与出表格（阶段 2–4）是<b>数据未到位</b>——脱敏引擎、登录认证、角色门禁都已就绪，等真实患者 Excel 到位后按"导入 → 查询筛选 → 出表格 → 门禁接入"接上即可，<code>/api/data/status</code> 的 <code>available=false</code> 如实标注了这一点。别把"缺数据"说成"缺技术"。</p>
+    <p>最后补一句："<b>这三项我都清楚边界在哪，也知道各自的实现路径。首期我把资源优先投在了合规和反幻觉上，因为那才是这个项目能否上线的决定因素。</b>"——这句话体现的是优先级判断力，比"我还没学"有力得多。</p>
+  </div>
+
+  <div class="warn">
+    <b>面试前最后核对（数据必须说准）：</b>13 份制度 / 212 chunk / 69 题 / 513 项测试；相似度高置信 0.59、低分 0.35；中间带 BM25 命中≥10 且最高分≥7.0；Rerank 二次拒答 −1.0；召回 10 → 截 5；最多调用 3 次、超时 120 秒；登录令牌 8 小时、数据权限仅主任/干事；8 个业务端点。<br>
+    <b>数值口径已统一：</b>早先速查卡里"中间带 BM25 ≥4 且 ≥3.0"是重标定前的旧值，速查卡现已订正为 <b>7.0 / 10</b>，两份材料一致。
+  </div>
+
+  <footer>护理部 RAG 项目 · 技术问答照读版 · 依据源码核实 · 打印可用 A4</footer>
+
+</div>
+</body>
+</html>
